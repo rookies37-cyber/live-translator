@@ -383,6 +383,50 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
   .voice-seg button{padding:7px 17px;font-size:14.5px;min-height:38px}
   #voiceStatus{flex:1 1 100%}
 }
+
+/* ---- model admin （模型後台） ---- */
+#adminBtn{margin-top:0;padding:8px 13px;border-radius:999px;background:var(--ink);color:var(--bg);
+  font-weight:800;font-size:12.5px;flex:none}
+.admin-note{font-size:13px;color:var(--sub);line-height:1.7;margin:0 0 10px}
+.admin-note b{color:var(--ink)}
+.admin-storage{font-size:12.5px;font-weight:700;line-height:1.65;background:var(--card2);
+  border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px}
+.model-card{border:1.5px solid var(--line);border-radius:18px;padding:13px 14px;margin-top:11px;background:var(--card2)}
+.model-card:first-of-type{margin-top:0}
+.model-card.ready{border-color:var(--me)}
+.model-card.failed{border-color:var(--him2)}
+.mc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mc-name{font-size:15.5px;font-weight:900}
+.mc-badge{margin-left:auto;font-size:11.5px;font-weight:900;padding:4px 10px;border-radius:999px;
+  background:var(--card);border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+.mc-badge.ok{background:linear-gradient(135deg,#12c2b8,var(--me2));color:#fff;border:0}
+.mc-badge.busy{background:linear-gradient(135deg,var(--him),var(--him2));color:#fff;border:0}
+.mc-badge.bad{background:#fff3e0;color:#8a5200;border-color:#ffd9a0}
+@media (prefers-color-scheme:dark){.mc-badge.bad{background:#3a2a10;color:#ffcf87;border-color:#6b4d16}}
+.mc-meta{font-size:12px;color:var(--sub);line-height:1.6;margin-top:5px;word-break:break-all}
+.mc-status{font-size:13px;font-weight:700;line-height:1.65;margin-top:7px}
+.mc-bar{height:10px;border-radius:99px;background:var(--card);border:1px solid var(--line);
+  overflow:hidden;margin-top:8px;display:none}
+.mc-bar.on{display:block}
+.mc-bar i{display:block;height:100%;width:0%;border-radius:99px;
+  background:linear-gradient(90deg,var(--me),var(--me2));transition:width .3s}
+.mc-files{list-style:none;margin:9px 0 0;padding:0;font-size:11.5px;color:var(--sub);line-height:1.9;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+.mc-files .ok{color:var(--me);font-weight:800}
+.mc-files .miss{color:var(--him2);font-weight:800}
+.mc-actions{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+.mc-actions button{flex:1 1 30%;padding:10px 6px;border-radius:13px;font-size:13.5px;font-weight:800;
+  background:var(--card);color:var(--ink);border:1px solid var(--line);min-width:92px}
+.mc-actions button.primary{background:linear-gradient(135deg,#12c2b8,var(--me2));color:#fff;border:0}
+.mc-actions button.danger{color:var(--him2)}
+.mc-actions button:disabled{opacity:.45}
+.admin-all{width:100%;margin-top:12px;padding:14px 10px;border-radius:16px;font-size:15.5px;font-weight:900;
+  background:linear-gradient(135deg,#12c2b8,var(--me2));color:#fff;box-shadow:0 8px 20px rgba(6,119,201,.30)}
+.admin-all:disabled{opacity:.5;box-shadow:none}
+.admin-src{font-size:11.5px;color:var(--sub);line-height:1.75;margin-top:11px;word-break:break-all}
+.admin-src code{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 5px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
+@media(max-width:560px){#adminBtn{padding:7px 11px;font-size:12px;min-height:34px}}
 </style>
 </head>
 <body>
@@ -452,9 +496,10 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
     </div>
     <button class="btn send" id="sendBtn" type="button" disabled>✓ 確認，唸出英文（先錄中文）</button>
     <div id="modelBox">
-      <p id="modelStatus">第一次使用會下載語音模型：聽英文用英文專用 Whisper base.en、說中文用 Whisper base（各約 77MB；支援 WebGPU 的裝置各約 150MB、辨識快很多），只下載一次並快取，建議 Wi-Fi 先按預先下載。辨識一律等精準模型載入完成才開始，不用快速版代替。</p>
+      <p id="modelStatus">正在檢查手機裡的語音模型…模型只需成功下載一次存進這支手機，之後直接從手機載入、不再重複下載。</p>
       <div id="modelBarWrap"><div id="modelBar"></div></div>
       <button id="preloadBtn" type="button">⬇ 預先下載模型</button>
+      <button id="adminBtn" type="button">🗄️ 模型後台</button>
     </div>
   </section>
 
@@ -469,10 +514,20 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
   <div class="drawer-overlay" id="drawerOverlay"></div>
   <aside class="drawer" id="drawer" aria-label="工具選單" aria-hidden="true">
     <div class="drawer-head">
-      <div><h2>工具</h2><p>快捷句、打字、設定與紀錄都在這裡</p></div>
+      <div><h2>工具</h2><p>模型後台、快捷句、打字、設定與紀錄都在這裡</p></div>
       <button class="drawer-close" id="drawerClose" type="button" aria-label="關閉工具選單">✕</button>
     </div>
     <div class="drawer-body">
+
+  <!-- model admin: download once into this phone, then load from cache -->
+  <section class="panel" id="modelAdminPanel">
+    <h2>🗄️ 模型後台 <span style="font-weight:600;color:var(--sub);font-size:12.5px">下載一次，之後不再重下載</span></h2>
+    <p class="admin-note">quantized 版模型檔放在你的 <b>Google 雲端後台</b>（WebGPU fp16 版不在雲端後台，從 Hugging Face 下載，失敗會自動改用雲端後台的 quantized 版）（<a href="https://drive.google.com/drive/folders/14uKijJMIK7f95S6T3NoJ2-0olsZsuMPq" target="_blank" rel="noopener">開啟「即時翻譯-語言模型後台」資料夾</a>），網頁下載後存進<b>這支手機的瀏覽器</b>（Cache Storage＋IndexedDB 雙層保存）：<b>只需成功下載一次</b>，之後開啟直接從手機載入、辨識在本機進行；換手機或清除瀏覽器資料才需要再下載一次。運算仍在手機上進行，雲端／網站只負責放檔案、不會讓運算變快。翻譯服務仍需要網路，情境快捷句免網路。</p>
+    <div class="admin-storage" id="adminStorage">正在檢查手機儲存空間…</div>
+    <div id="modelAdminList"></div>
+    <button class="admin-all" id="adminDownloadAll" type="button">⬇ 一鍵下載／補齊兩個模型（建議 Wi-Fi）</button>
+    <p class="admin-src">下載來源順序：① Google 雲端後台 → ② 同站 <code>models/&lt;模型&gt;/&lt;檔案&gt;</code> → ③ Hugging Face 直連 → ④ hf-mirror 鏡像。失敗會自動換來源重試（間隔拉長），已下載的檔案與未下完的部分都保留，只補缺少的部分，不會整包重下。</p>
+  </section>
 
   <!-- quick phrases -->
   <section class="panel">
@@ -513,7 +568,7 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
     <div class="hist" id="hist" style="margin-top:12px"><div class="empty">還沒有對話，先按「聽他說英文」聽一句吧。</div></div>
   </section>
 
-  <p class="note">使用提示：錄音需要麥克風權限，錄下的聲音只在本機用 Whisper 模型轉成文字，不會上傳。聽英文用英文專用模型 Whisper base.en（強制英文辨識）、說中文用 Whisper base；辨識一律等精準模型載入完成才開始，不用快速版代替，也不再先顯示草稿。錄音已關閉降噪、回音消除與自動增益，避免手機把子音吃掉；支援 WebGPU 的裝置會自動用 GPU 加速。第一次使用會下載語音模型（各約 77MB、WebGPU 版各約 150MB，只下載一次並快取，建議 Wi-Fi 先預先下載）；模型載入失敗時會改用系統語音辨識、鍵盤聽寫。辨識不準時可按「重聽原音」確認收音、「沒聽準，重錄英文」重錄，或「修正英文」改字再翻譯。聲音太小會影響準確度，請對方靠近手機、說完整一句再停止。iPhone 請用 Safari 開啟並允許麥克風；若在 App 內建瀏覽器打不開麥克風，請改用 Safari／Chrome 開啟。翻譯經公開翻譯服務即時處理，請勿唸出密碼等敏感資訊。</p>
+  <p class="note">使用提示：錄音需要麥克風權限，錄下的聲音只在本機用 Whisper 模型轉成文字，不會上傳。聽英文用英文專用模型 Whisper base.en（強制英文辨識）、說中文用 Whisper base；辨識一律等精準模型載入完成才開始，不用快速版代替，也不再先顯示草稿。錄音已關閉降噪、回音消除與自動增益，避免手機把子音吃掉；支援 WebGPU 的裝置會自動用 GPU 加速。語音模型在「模型後台」管理（各約 79MB、WebGPU 版各約 149MB）：只需成功下載一次存進手機（Cache Storage＋IndexedDB），之後開啟先檢查檔案清單與大小，完整就直接載入、不再下載；中斷只補缺少的檔案，失敗自動換鏡像重試，建議 Wi-Fi 先在後台預先下載。模型仍載入失敗時會改用系統語音辨識、鍵盤聽寫。辨識不準時可按「重聽原音」確認收音、「沒聽準，重錄英文」重錄，或「修正英文」改字再翻譯。聲音太小會影響準確度，請對方靠近手機、說完整一句再停止。iPhone 請用 Safari 開啟並允許麥克風；若在 App 內建瀏覽器打不開麥克風，請改用 Safari／Chrome 開啟。翻譯經公開翻譯服務即時處理，請勿唸出密碼等敏感資訊。</p>
     </div>
   </aside>
 </div>
@@ -998,8 +1053,8 @@ renderPhrases(Object.keys(PHRASES)[0]);
 var canRecord=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 var recorder=null,phase="idle",transcribeToken=0,recCtx=null;
 var MODEL_INFO={
-  en:{id:"Xenova/whisper-base.en",v3id:"onnx-community/whisper-base.en",label:"英文專用 Whisper base.en",mb:77,webgpuMb:150},
-  zh:{id:"Xenova/whisper-base",v3id:"onnx-community/whisper-base",label:"中文 Whisper base",mb:77,webgpuMb:150}
+  en:{id:"Xenova/whisper-base.en",v3id:"onnx-community/whisper-base.en",label:"英文專用 Whisper base.en",mb:79,webgpuMb:149},
+  zh:{id:"Xenova/whisper-base",v3id:"onnx-community/whisper-base",label:"中文 Whisper base",mb:79,webgpuMb:149}
 };
 /* one slot per language; a slot is only usable once its precise model has
    fully loaded -- nothing faster is ever substituted for it */
@@ -1031,29 +1086,48 @@ function setModelStatus(msg,pct){
   else{wrap.classList.add("on");$("modelBar").style.width=Math.max(0,Math.min(100,pct))+"%";}
 }
 function modelNote(){
-  setModelStatus("第一次使用會下載語音模型：聽英文用英文專用 Whisper base.en、說中文用 Whisper base（各約 77MB；支援 WebGPU 的裝置各約 150MB、辨識快很多），只下載一次並快取，建議 Wi-Fi 先按預先下載。辨識一律等精準模型載入完成才開始，不用快速版代替。",null);
-  var b=$("preloadBtn");b.disabled=false;b.textContent="⬇ 預先下載模型";
+  setModelStatus("正在檢查手機裡的語音模型…模型只需成功下載一次存進這支手機，之後直接從手機載入、不再重複下載。",null);
+  var b=$("preloadBtn");b.disabled=true;b.textContent="檢查模型中…";
 }
 function modelStatusSummary(){
   function part(kind,name){
     var slot=modelSlots[kind];
-    if(slot.state==="ready")return name+" ✓（"+MODEL_INFO[kind].label+" · "+slot.backendLabel+"）";
-    if(slot.state==="loading")return name+" 下載中…";
-    if(slot.state==="failed")return name+" 下載失敗，可重試";
+    if(slot.state==="ready")return name+" ✓已載入（"+MODEL_INFO[kind].label+" · "+slot.backendLabel+"）";
+    if(slot.downloadPromise||slot.cacheState==="downloading")return name+" 下載中…";
+    if(slot.cacheState==="complete")return name+" ✓已存手機（可離線辨識）";
+    if(slot.cacheState==="failed")return name+" 下載失敗（後台可補齊）";
+    if(slot.cacheState==="partial"&&slot.cache)
+      return name+" 已存 "+slot.cache.presentCount+"/"+slot.cache.files.length+" 檔（缺 "+slot.cache.missing.length+" 檔）";
+    if(slot.cacheState==="checking")return name+" 檢查中…";
     return name+" 尚未下載";
   }
   var bothReady=modelSlots.en.state==="ready"&&modelSlots.zh.state==="ready";
-  var anyLoading=modelSlots.en.state==="loading"||modelSlots.zh.state==="loading";
-  setModelStatus("語音模型："+part("en","英文")+" · "+part("zh","中文")+
-    "。已快取在本機，錄音後在本機辨識，聲音不會上傳。",bothReady?100:null);
-  if(bothReady)setTimeout(function(){$("modelBarWrap").classList.remove("on");},1200);
+  var bothCached=modelSlots.en.cacheState==="complete"&&modelSlots.zh.cacheState==="complete";
+  var anyBusy=modelSlots.en.state==="loading"||modelSlots.zh.state==="loading"||
+    modelSlots.en.downloadPromise||modelSlots.zh.downloadPromise;
+  var checking=modelSlots.en.cacheState==="checking"||modelSlots.zh.cacheState==="checking";
+  if(!(modelSlots.en.downloadPromise||modelSlots.zh.downloadPromise)){
+    setModelStatus("語音模型："+part("en","英文")+" · "+part("zh","中文")+
+      (bothCached?"。模型已存這支手機，開啟直接載入、不再下載；辨識在本機，聲音不會上傳。"
+        :"。在「模型後台」可預先下載，只需成功一次；中斷只補缺少檔案。"),
+      bothCached?100:null);
+    if(bothCached)setTimeout(function(){$("modelBarWrap").classList.remove("on");},1200);
+  }
   var b=$("preloadBtn");
-  b.disabled=bothReady||anyLoading;
-  b.textContent=bothReady?"✓ 語音模型已下載":(anyLoading?"⬇ 語音模型下載中…":"⬇ 預先下載模型");
-  if(canRecord&&(modelSlots.en.state==="ready"||modelSlots.zh.state==="ready")){
-    var gpu=modelSlots.en.backendKind==="webgpu"||modelSlots.zh.backendKind==="webgpu";
+  b.disabled=bothReady||anyBusy||checking;
+  b.textContent=checking?"檢查模型中…":
+    bothReady?"✓ 模型已載入":
+    anyBusy?"⬇ 模型下載／載入中…":
+    bothCached?"✓ 模型已存手機（點此載入）":
+    (modelSlots.en.cacheState==="partial"||modelSlots.zh.cacheState==="partial"||
+     modelSlots.en.cacheState==="failed"||modelSlots.zh.cacheState==="failed")
+      ?"⬇ 補齊缺少的模型檔":"⬇ 預先下載模型";
+  if(canRecord&&(bothCached||modelSlots.en.state==="ready"||modelSlots.zh.state==="ready")){
+    var gpu=modelSlots.en.backendKind==="webgpu"||modelSlots.zh.backendKind==="webgpu"||
+      (modelSlots.en.cache&&modelSlots.en.cache.backend==="webgpu");
     $("supTxt").textContent=gpu?"WebGPU 加速 · 本機辨識":"本機錄音轉文字";
   }
+  if(typeof renderModelAdmin==="function")renderModelAdmin();
 }
 function announceModel(msg,pct){
   setModelStatus(msg,pct);
@@ -1070,17 +1144,938 @@ function progressHandler(label,silent){
       var loaded=0,total=0;
       Object.keys(files).forEach(function(k){loaded+=files[k].loaded;total+=files[k].total;});
       var pct=total?Math.min(99,loaded/total*100):0;
-      var msg="⬇ 下載"+label+"中… "+Math.round(pct)+"%（已下載 "+(loaded/1048576).toFixed(0)+"MB，第一次只下載一次，之後用快取）";
+      var msg="⏳ 載入"+label+"中… "+Math.round(pct)+"%（從手機快取讀取 "+(loaded/1048576).toFixed(0)+"MB，不重新下載）";
       if(silent)setModelStatus(msg,pct);else announceModel(msg,pct);
     }
   };
 }
+/* ---------- model admin （模型後台）: download once, keep on this phone ----------
+   The models live in this phone's browser storage, in two layers:
+   Cache Storage (blobs, keyed by the canonical Hugging Face URL) and
+   IndexedDB (a second copy of each blob plus the manifest: file list,
+   sizes, SHA-256 for small files, source, version marker). A custom
+   transformers.js cache reads from those layers, so once a model is
+   complete the pipeline loads it from the phone and downloads nothing.
+   Downloads only fetch missing files (an interrupted file resumes with
+   an HTTP Range request from the partial copy kept in IndexedDB) and
+   rotate through sources: same-site models/ first, then Hugging Face,
+   then the hf-mirror mirror, with exponential backoff between tries.
+   Files cached by the previous version in the old 'transformers-cache'
+   are adopted instead of being downloaded again. */
+var MODEL_MANIFEST_VERSION=1;
+var MODEL_CACHE_NAME="live-talk-models-v1";
+var LEGACY_CACHE_NAME="transformers-cache";
+var MODEL_COMMON_FILES=["config.json","generation_config.json","preprocessor_config.json",
+  "tokenizer.json","tokenizer_config.json"];
+/* exact upstream sizes (Hugging Face, checked 2026-12-19); used for
+   progress totals and to spot truncated/corrupt cached files. A file
+   whose stored size matches the manifest is also accepted, so an
+   upstream size change does not cause a re-download loop. */
+var MODEL_EXPECTED={
+  "Xenova/whisper-base.en":{"config.json":2202,"generation_config.json":1500,"preprocessor_config.json":339,
+    "tokenizer.json":2128494,"tokenizer_config.json":835,
+    "onnx/encoder_model_quantized.onnx":23200856,"onnx/decoder_model_merged_quantized.onnx":53707027},
+  "Xenova/whisper-base":{"config.json":2248,"generation_config.json":3776,"preprocessor_config.json":339,
+    "tokenizer.json":2480466,"tokenizer_config.json":282683,
+    "onnx/encoder_model_quantized.onnx":23200850,"onnx/decoder_model_merged_quantized.onnx":53707539},
+  "onnx-community/whisper-base.en":{"config.json":2197,"generation_config.json":1556,"preprocessor_config.json":339,
+    "tokenizer.json":2405679,"tokenizer_config.json":282662,
+    "onnx/encoder_model_fp16.onnx":41332612,"onnx/decoder_model_merged_fp16.onnx":104721330},
+  "onnx-community/whisper-base":{"config.json":2243,"generation_config.json":3832,"preprocessor_config.json":339,
+    "tokenizer.json":2480466,"tokenizer_config.json":282682,
+    "onnx/encoder_model_fp16.onnx":41332612,"onnx/decoder_model_merged_fp16.onnx":104727818}
+};
+["en","zh"].forEach(function(kind){
+  var slot=modelSlots[kind];
+  slot.cache=null;slot.cacheState="checking";slot.dl=null;slot.downloadPromise=null;
+  slot.lastError="";slot.persistWarning="";slot.verifyNote="";
+});
+var memoryBlobs={}; /* session-only fallback if persistent storage is full */
+function modelRepoFor(kind,backend){return backend==="webgpu"?MODEL_INFO[kind].v3id:MODEL_INFO[kind].id;}
+function backendForRepo(repo){return repo.indexOf("onnx-community/")===0?"webgpu":"wasm";}
+function modelFilesFor(backend){
+  return MODEL_COMMON_FILES.concat(backend==="webgpu"
+    ?["onnx/encoder_model_fp16.onnx","onnx/decoder_model_merged_fp16.onnx"]
+    :["onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx"]);
+}
+function expectedSize(repo,file){
+  var m=MODEL_EXPECTED[repo];return (m&&m[file])||0;
+}
+function canonicalModelUrl(repo,file){
+  return "https://huggingface.co/"+repo+"/resolve/main/"+file;
+}
+function fmtMB(bytes){
+  if(!bytes)return "0 MB";
+  if(bytes<100000)return Math.max(1,Math.round(bytes/1000))+" KB";
+  var mb=bytes/1000000;
+  return (mb>=100?mb.toFixed(0):mb>=10?mb.toFixed(1):mb.toFixed(2))+" MB";
+}
+function setForceWasm(){
+  forceWasm=true;
+  try{localStorage.setItem("liveTalkForceWasm","1");}catch(e){}
+}
+try{if(localStorage.getItem("liveTalkForceWasm")==="1")forceWasm=true;}catch(e){}
+function preferredBackend(){
+  if(forceWasm)return Promise.resolve("wasm");
+  return checkWebGPU().then(function(has){return has?"webgpu":"wasm";});
+}
+function humanModelError(err){
+  if(!err)return "未知錯誤";
+  if(err.human)return err.human;
+  var msg=String(err.message||err);
+  if(/quota|storage|space/i.test(msg))
+    return "手機儲存空間不足，模型存不進去。請清出空間，或在模型後台刪除不需要的快取後再試。";
+  if(/failed to fetch|network|load failed|abort|timeout|timed out/i.test(msg))
+    return "網路連不上或中斷（同站、Hugging Face 與鏡像都試過了）。已下載的部分有保留，連上 Wi-Fi 後按「補齊缺少檔案」只會下缺少的部分。";
+  if(/404|not found|could not locate/i.test(msg))
+    return "模型來源找不到檔案（404）。已自動換過來源仍失敗，請稍後再試，或檢查網站 models/ 目錄是否放了正確檔案。";
+  if(/429|403|rate/i.test(msg))
+    return "下載來源限流（太多人同時下載）。已自動換鏡像重試仍失敗，請等幾分鐘再按補齊。";
+  return "下載失敗："+msg+"。已下載的部分有保留，按「補齊缺少檔案」只會下缺少的部分。";
+}
+function modelError(human,code,noFallback){
+  var e=new Error(human);e.human=human;e.code=code||"";e.noFallback=!!noFallback;return e;
+}
+/* ---- IndexedDB (manifest + second copy of each file + partials) ---- */
+var modelDbPromise=null;
+function openModelDb(){
+  if(modelDbPromise)return modelDbPromise;
+  if(!window.indexedDB)return Promise.reject(new Error("IndexedDB unavailable"));
+  modelDbPromise=new Promise(function(resolve,reject){
+    var req=indexedDB.open("live-talk-models",1);
+    req.onupgradeneeded=function(){
+      var db=req.result;
+      if(!db.objectStoreNames.contains("files"))db.createObjectStore("files",{keyPath:"key"});
+      if(!db.objectStoreNames.contains("partials"))db.createObjectStore("partials",{keyPath:"key"});
+      if(!db.objectStoreNames.contains("meta"))db.createObjectStore("meta",{keyPath:"key"});
+    };
+    req.onsuccess=function(){resolve(req.result);};
+    req.onerror=function(){modelDbPromise=null;reject(req.error||new Error("IndexedDB open failed"));};
+  });
+  return modelDbPromise;
+}
+function idbOp(store,mode,fn){
+  return openModelDb().then(function(db){
+    return new Promise(function(resolve,reject){
+      var tx=db.transaction(store,mode),req;
+      try{req=fn(tx.objectStore(store));}catch(e){reject(e);return;}
+      if(req){req.onsuccess=function(){resolve(req.result);};
+        req.onerror=function(){reject(req.error);};}
+      tx.oncomplete=function(){if(!req)resolve(undefined);};
+      tx.onerror=function(){reject(tx.error);};
+      tx.onabort=function(){reject(tx.error||new Error("IndexedDB aborted"));};
+    });
+  });
+}
+function idbGet(store,key){return idbOp(store,"readonly",function(os){return os.get(key);})
+  .catch(function(){return undefined;});}
+function idbPut(store,value){return idbOp(store,"readwrite",function(os){return os.put(value);});}
+function idbDelete(store,key){return idbOp(store,"readwrite",function(os){return os.delete(key);})
+  .catch(function(){});}
+/* ---- Cache Storage ---- */
+function openModelCache(name){
+  if(!window.caches)return Promise.resolve(null);
+  return caches.open(name).catch(function(){return null;});
+}
+function contentTypeFor(file){
+  if(/\.json$/.test(file))return "application/json";
+  if(/\.txt$/.test(file))return "text/plain";
+  return "application/octet-stream";
+}
+function responseFromBlob(blob,file){
+  return new Response(blob,{status:200,headers:{
+    "Content-Type":contentTypeFor(file),"Content-Length":String(blob.size)}});
+}
+function cacheBlob(cacheName,repo,file){
+  return openModelCache(cacheName).then(function(cache){
+    if(!cache)return null;
+    return cache.match(canonicalModelUrl(repo,file)).then(function(resp){
+      if(!resp)return null;
+      return resp.blob().then(function(b){return b&&b.size?b:null;});
+    }).catch(function(){return null;});
+  });
+}
+function getManifest(repo){
+  return idbGet("meta",repo).then(function(m){
+    return (m&&m.version===MODEL_MANIFEST_VERSION)?m:null;
+  });
+}
+function isValidStoredSize(repo,file,size,manifest){
+  if(!size)return false;
+  if(size===expectedSize(repo,file))return true;
+  var entry=manifest&&manifest.files&&manifest.files[file];
+  return !!(entry&&entry.size===size);
+}
+/* size of a stored file without trusting a stale manifest entry.
+   Checks every layer and prefers a copy whose size is valid, so a
+   corrupt Cache Storage entry does not hide a good IndexedDB copy. */
+function cacheEntrySize(cacheName,repo,file,manifest){
+  return openModelCache(cacheName).then(function(cache){
+    if(!cache)return 0;
+    return cache.match(canonicalModelUrl(repo,file)).then(function(resp){
+      if(!resp)return 0;
+      var len=parseInt(resp.headers.get("content-length")||"0",10);
+      if(len&&isValidStoredSize(repo,file,len,manifest))return len;
+      return resp.blob().then(function(b){return b?b.size:0;});
+    }).catch(function(){return 0;});
+  });
+}
+function storedFileSize(repo,file,manifest){
+  var key=repo+"/"+file;
+  if(memoryBlobs[key])return Promise.resolve(memoryBlobs[key].size);
+  return cacheEntrySize(MODEL_CACHE_NAME,repo,file,manifest).then(function(cacheSize){
+    if(isValidStoredSize(repo,file,cacheSize,manifest))return cacheSize;
+    return idbGet("files",key).then(function(rec){
+      var idbSize=(rec&&rec.blob)?rec.blob.size:0;
+      if(isValidStoredSize(repo,file,idbSize,manifest))return idbSize;
+      return cacheEntrySize(LEGACY_CACHE_NAME,repo,file,manifest).then(function(legacySize){
+        if(isValidStoredSize(repo,file,legacySize,manifest)){
+          /* adopt the previous version's cache instead of re-downloading */
+          return cacheBlob(LEGACY_CACHE_NAME,repo,file).then(function(lb){
+            if(!lb)return legacySize;
+            return storeBlob(repo,file,lb,"舊版快取")
+              .then(function(){return legacySize;})
+              .catch(function(){return legacySize;});
+          });
+        }
+        return Math.max(cacheSize,idbSize,legacySize);
+      });
+    });
+  });
+}
+function sha256Hex(blob){
+  if(!window.crypto||!crypto.subtle||blob.size>16777216)return Promise.resolve("");
+  return blob.arrayBuffer().then(function(ab){return crypto.subtle.digest("SHA-256",ab);})
+    .then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf),function(b){
+        return ("0"+b.toString(16)).slice(-2);}).join("");
+    }).catch(function(){return "";});
+}
+/* Save a complete file in both layers; keep it in memory for this
+   session if the phone refuses persistent storage (e.g. quota). */
+function storeBlob(repo,file,blob,source){
+  var key=repo+"/"+file;
+  return sha256Hex(blob).then(function(hash){
+    var cacheOk=false,idbOk=false;
+    return openModelCache(MODEL_CACHE_NAME).then(function(cache){
+      if(!cache)return null;
+      return cache.put(canonicalModelUrl(repo,file),responseFromBlob(blob,file))
+        .then(function(){cacheOk=true;}).catch(function(){});
+    }).then(function(){
+      return idbPut("files",{key:key,repo:repo,file:file,size:blob.size,sha256:hash,
+        source:source||"",updatedAt:Date.now(),version:MODEL_MANIFEST_VERSION,blob:blob})
+        .then(function(){idbOk=true;}).catch(function(){});
+    }).then(function(){
+      return idbDelete("partials",key);
+    }).then(function(){
+      if(cacheOk||idbOk)delete memoryBlobs[key];
+      else memoryBlobs[key]=blob;
+      return refreshManifest(repo,file,{size:blob.size,sha256:hash,source:source||""});
+    }).then(function(){
+      return{cacheOk:cacheOk,idbOk:idbOk,memoryOnly:!cacheOk&&!idbOk};
+    });
+  });
+}
+function refreshManifest(repo,changedFile,changedEntry){
+  var backend=backendForRepo(repo),files=modelFilesFor(backend);
+  return getManifest(repo).then(function(old){
+    var manifest=old||{key:repo,repo:repo,version:MODEL_MANIFEST_VERSION,files:{}};
+    manifest.key=repo;manifest.repo=repo;manifest.version=MODEL_MANIFEST_VERSION;
+    manifest.files=manifest.files||{};
+    if(changedFile&&changedEntry)manifest.files[changedFile]=changedEntry;
+    var chain=Promise.resolve(),present=0,total=0;
+    files.forEach(function(file){
+      chain=chain.then(function(){
+        return storedFileSize(repo,file,manifest).then(function(size){
+          if(isValidStoredSize(repo,file,size,manifest)){
+            present++;total+=size;
+            if(!manifest.files[file]||manifest.files[file].size!==size)
+              manifest.files[file]={size:size,sha256:(manifest.files[file]||{}).sha256||"",
+                source:(manifest.files[file]||{}).source||""};
+          }else if(manifest.files[file]&&manifest.files[file].size!==size){
+            delete manifest.files[file];
+          }
+        });
+      });
+    });
+    return chain.then(function(){
+      manifest.complete=present===files.length;
+      manifest.presentCount=present;manifest.totalSize=total;
+      manifest.updatedAt=Date.now();
+      return idbPut("meta",manifest).catch(function(){}).then(function(){return manifest;});
+    });
+  });
+}
+/* Completeness check: file list + sizes + manifest version (+ SHA-256
+   recorded for small files). Complete means: load from phone, no download. */
+function checkVariant(kind,backend,keepState){
+  var slot=modelSlots[kind],repo=modelRepoFor(kind,backend),files=modelFilesFor(backend);
+  return getManifest(repo).then(function(manifest){
+    var infos=[],chain=Promise.resolve();
+    files.forEach(function(file){
+      chain=chain.then(function(){
+        return storedFileSize(repo,file,manifest).then(function(size){
+          var present=isValidStoredSize(repo,file,size,manifest);
+          return idbGet("partials",repo+"/"+file).then(function(part){
+            infos.push({file:file,expected:expectedSize(repo,file),size:present?size:0,
+              storedSize:size,present:present,
+              partial:(!present&&part&&part.size)?part.size:0});
+          });
+        });
+      });
+    });
+    return chain.then(function(){
+      var missing=infos.filter(function(f){return !f.present;});
+      var info={kind:kind,backend:backend,repo:repo,files:infos,missing:missing,
+        presentCount:infos.length-missing.length,complete:missing.length===0,
+        cachedBytes:infos.reduce(function(a,f){return a+f.size;},0),
+        partialBytes:infos.reduce(function(a,f){return a+f.partial;},0),
+        totalExpected:infos.reduce(function(a,f){return a+f.expected;},0),
+        manifest:manifest};
+      slot.cache=info;
+      if(!keepState&&slot.cacheState!=="downloading"){
+        slot.cacheState=info.complete?"complete":
+          (info.presentCount>0||info.partialBytes>0)?"partial":"missing";
+        if(info.complete)slot.lastError="";
+      }
+      renderModelAdmin();
+      return info;
+    });
+  });
+}
+function readStoredBlob(repo,file){
+  var key=repo+"/"+file;
+  if(memoryBlobs[key])return Promise.resolve(memoryBlobs[key]);
+  return getManifest(repo).then(function(manifest){
+    return cacheBlob(MODEL_CACHE_NAME,repo,file).then(function(b){
+      if(b&&isValidStoredSize(repo,file,b.size,manifest))return b;
+      return idbGet("files",key).then(function(rec){
+        if(rec&&rec.blob&&isValidStoredSize(repo,file,rec.blob.size,manifest)){
+          /* restore the Cache Storage layer from the IndexedDB copy */
+          return openModelCache(MODEL_CACHE_NAME).then(function(cache){
+            if(cache)return cache.put(canonicalModelUrl(repo,file),
+              responseFromBlob(rec.blob,file)).catch(function(){});
+          }).then(function(){return rec.blob;});
+        }
+        return cacheBlob(LEGACY_CACHE_NAME,repo,file).then(function(lb){
+          if(lb&&isValidStoredSize(repo,file,lb.size,manifest))
+            return storeBlob(repo,file,lb,"舊版快取").then(function(){return lb;})
+              .catch(function(){return lb;});
+          return null;
+        });
+      });
+    });
+  });
+}
+function normalizeModelKey(request){
+  var s=String(request&&request.url?request.url:request||"");
+  var m=s.match(/(Xenova|onnx-community)\/(whisper-base(?:\.en)?)\/(?:resolve\/main\/)?(.+)$/);
+  if(!m)return null;
+  var repo=m[1]+"/"+m[2],file=decodeURIComponent(m[3].split("?")[0]);
+  return{repo:repo,file:file,key:repo+"/"+file};
+}
+/* transformers.js reads/writes model files through this cache, so a
+   complete model on the phone is never downloaded again. */
+var modelCustomCache={
+  match:function(request){
+    var n=normalizeModelKey(request);
+    if(!n)return Promise.resolve(undefined);
+    return readStoredBlob(n.repo,n.file).then(function(blob){
+      if(blob)return responseFromBlob(blob,n.file);
+      /* Not on the phone yet: if this file is in the Google Drive
+         backend, download it from Drive (first source) and keep it
+         on the phone, instead of letting transformers.js fetch it
+         from Hugging Face. On any failure return undefined so the
+         library falls back to its normal remote download. */
+      var driveId=(typeof MODEL_DRIVE_FILES!=="undefined")&&
+        MODEL_DRIVE_FILES[n.repo]&&MODEL_DRIVE_FILES[n.repo][n.file];
+      if(!driveId||typeof downloadFile!=="function")return undefined;
+      return downloadFile(n.repo,n.file,expectedSize(n.repo,n.file),
+        function(){},{maxAttempts:4}).then(function(result){
+          return storeBlob(n.repo,n.file,result.blob,result.source)
+            .then(function(){return responseFromBlob(result.blob,n.file);});
+        }).catch(function(){return undefined;});
+    }).catch(function(){return undefined;});
+  },
+  put:function(request,response){
+    var n=normalizeModelKey(request);
+    if(!n||!response)return Promise.resolve();
+    return response.blob().then(function(blob){
+      if(blob&&blob.size)return storeBlob(n.repo,n.file,blob,"辨識載入時存入");
+    }).catch(function(){});
+  }
+};
+function configureTransformersEnv(mod){
+  mod.env.allowLocalModels=true;
+  mod.env.localModelPath="models/"; /* same-site models/ first (GitHub Pages) */
+  mod.env.allowRemoteModels=true;
+  mod.env.useBrowserCache=false; /* custom cache below takes over */
+  mod.env.useCustomCache=true;
+  mod.env.customCache=modelCustomCache;
+}
+function requestPersistStorage(){
+  if(!navigator.storage)return Promise.resolve(false);
+  var done=function(){return navigator.storage.persisted?
+    navigator.storage.persisted().catch(function(){return false;}):Promise.resolve(false);};
+  if(navigator.storage.persist)
+    return navigator.storage.persist().then(done).catch(done);
+  return done();
+}
+var storageInfoText="正在檢查手機儲存空間…";
+function refreshStorageInfo(){
+  if(!navigator.storage||!navigator.storage.estimate){
+    storageInfoText="此瀏覽器不提供儲存空間資訊；模型仍會嘗試存入 Cache Storage＋IndexedDB。";
+    renderModelAdmin();return Promise.resolve();
+  }
+  return Promise.all([navigator.storage.estimate().catch(function(){return{};}),
+    navigator.storage.persisted?navigator.storage.persisted().catch(function(){return false;}):false])
+  .then(function(r){
+    var est=r[0]||{},persisted=r[1];
+    storageInfoText="手機儲存：已用 "+fmtMB(est.usage||0)+
+      (est.quota?"／可用額度約 "+fmtMB(est.quota):"")+
+      " · 持久保存"+(persisted?"已開啟 ✓（瀏覽器不會隨意清掉模型）":
+        "未開啟（空間不足時瀏覽器可能清掉快取，清掉後在後台補下載一次即可）");
+    renderModelAdmin();
+  });
+}
+
+/* ---- downloading: missing files only, resume, source rotation ---- */
+var MODEL_DRIVE_FOLDER_URL="https://drive.google.com/drive/folders/14uKijJMIK7f95S6T3NoJ2-0olsZsuMPq";
+/* Google Drive backend (folder MODEL_DRIVE_FOLDER_URL, anyone-with-link
+   can view). Only the quantized (WASM q8) Xenova files are on Drive;
+   the WebGPU fp16 files are NOT on Drive and download from Hugging
+   Face instead (falling back to this Drive-hosted quantized version
+   if that fails). Drive is always the first source when an ID exists. */
+var MODEL_DRIVE_FILES={
+  "Xenova/whisper-base.en":{
+    "added_tokens.json":"1MgMpMRtD2O9ncVwZAiStMv_GaFV7-uD5",
+    "config.json":"1XQaB1zjnwmFpMkUEx7jTwe6TKe7_LBxf",
+    "generation_config.json":"1kv17cDehtoH0TVo-ZQZzix01KvjRDoKs",
+    "merges.txt":"1vOFOuyhI3xEmkgsCard_2Q7hL3mw5_6s",
+    "normalizer.json":"1H3U3IdXt3xRQxTCtqe-v-ZMoxk2n7VBz",
+    "preprocessor_config.json":"1fkjw_Zv_7VM_BMzrEuJP39JaIWWJ9yP7",
+    "special_tokens_map.json":"1XxVXV5eC3F9rVDfdKMfadSm5DZP9KaMW",
+    "tokenizer.json":"1MpomtzgIOM-wULDSuCZ7hiSeJs03654w",
+    "tokenizer_config.json":"13fmhwibLQ2CYAsnbjf6llwthOQMjwh2a",
+    "vocab.json":"1AjM61Jq6vHlSYGh9Mm9TycNBQeI5HY0_",
+    "onnx/encoder_model_quantized.onnx":"1OjNY7o7sxT2vhMR7kl_I8y9EOf8_Bd0E",
+    "onnx/decoder_model_merged_quantized.onnx":"1ctMs0T3QRA9yuE_L0YylpS8_YkD5Adl3"
+  },
+  "Xenova/whisper-base":{
+    "added_tokens.json":"1JhZa-zPEJuaCN7Nh4Mrl24HoORiwogNz",
+    "config.json":"12UOPqsAROaYVFYUbxEQDec0xf03LBRcT",
+    "generation_config.json":"1cF4Pc3Lstw2G-AOQKhqtaqobSZBJdjNT",
+    "merges.txt":"1FKyUfBquLUzQjjztuCrdroEF53VWeTnh",
+    "normalizer.json":"1vFDJrja3M0TtJ0Vk7EnkwIN0fp-MVxYe",
+    "preprocessor_config.json":"1fVjAj4rh2PlVfOHSrjGElM8R06MIKjko",
+    "special_tokens_map.json":"1Gfz4BiSPhhHHdjnw0g981KwxY6tTGnde",
+    "tokenizer.json":"1_VnZsLkS29K04mUY670NzANODTVDuFZK",
+    "tokenizer_config.json":"1Yfy5x2HbXzFsU48BMK4oSYrEfeJl-y1E",
+    "vocab.json":"1kEBC0yG4Jf5n3hkUS_znUfRduB587InT",
+    "onnx/encoder_model_quantized.onnx":"1-4rsccNSsv86HP5yV0Q7BkDoKX8MnWls",
+    "onnx/decoder_model_merged_quantized.onnx":"1pXxDwN6YUF6NMCQZ8GpSKBwHOYA6cqQd"
+  },
+  /* WebGPU fp16: not hosted on Drive, downloads from Hugging Face */
+  "onnx-community/whisper-base.en":{},
+  "onnx-community/whisper-base":{}
+};
+var deadSourceKeys={}; /* source+repo combos proven absent/blocked this session */
+function modelSources(repo,file,opts){
+  if(opts&&opts.sources)return opts.sources;
+  var list=[];
+  var driveId=MODEL_DRIVE_FILES[repo]&&MODEL_DRIVE_FILES[repo][file];
+  if(driveId)list.push({name:"Google 雲端後台",drive:true,
+    url:"https://drive.usercontent.google.com/download?id="+encodeURIComponent(driveId)+"&export=download&confirm=t"});
+  list.push({name:"同站 models/",url:"models/"+repo+"/"+file,sameSite:true});
+  list.push({name:"Hugging Face",url:canonicalModelUrl(repo,file)});
+  list.push({name:"hf-mirror 鏡像",url:"https://hf-mirror.com/"+repo+"/resolve/main/"+file});
+  return list.filter(function(src){return !deadSourceKeys[src.name+"|"+repo];});
+}
+function sleepMs(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function downloadFile(repo,file,expected,onProgress,opts){
+  opts=opts||{};
+  var key=repo+"/"+file;
+  var fetchImpl=opts.fetchImpl||(window.fetch?window.fetch.bind(window):null);
+  if(!fetchImpl)return Promise.reject(modelError(
+    "這個瀏覽器不支援下載模型，請改用 Safari／Chrome 開啟。","no-fetch",true));
+  var sources=modelSources(repo,file,opts).slice();
+  var dead={},maxAttempts=opts.maxAttempts||8;
+  var delays=opts.retryDelays||[1000,2000,4000,8000,15000,20000,30000];
+  var lastErr=null,attempt=0;
+  function nextSource(){
+    for(var i=0;i<sources.length;i++){
+      var s=sources[(attempt+i)%sources.length];
+      if(!dead[s.url])return s;
+    }
+    return null;
+  }
+  function tryOnce(){
+    var source=nextSource();
+    if(!source||attempt>=maxAttempts){
+      return Promise.reject(lastErr||modelError(
+        "所有下載來源都失敗（Google 雲端後台、同站、Hugging Face、鏡像）。已下載的部分有保留，連上 Wi-Fi 後按「補齊缺少檔案」只會下缺少的部分。","all-sources"));
+    }
+    attempt++;
+    return idbGet("partials",key).then(function(part){
+      var have=(part&&part.blob&&part.size&&(!expected||part.size<expected))?part.size:0;
+      var chunks=have?[part.blob]:[],received=have;
+      var headers={};
+      if(have)headers["Range"]="bytes="+have+"-";
+      var controller=(window.AbortController)?new AbortController():null;
+      var stallTimer=null,startedAt=Date.now(),sessionBytes=0;
+      function armStall(){
+        if(!controller)return;
+        clearTimeout(stallTimer);
+        stallTimer=setTimeout(function(){try{controller.abort();}catch(e){}},
+          opts.stallMs||30000);
+      }
+      armStall();
+      var fetchOpts={headers:headers,cache:"no-store"};
+      if(controller)fetchOpts.signal=controller.signal;
+      return Promise.resolve().then(function(){return fetchImpl(source.url,fetchOpts);}).then(function(resp){
+        if(resp.status===404||resp.status===410){
+          dead[source.url]=true;
+          if(source.sameSite||source.drive)deadSourceKeys[source.name+"|"+repo]=true;
+          throw modelError(source.name+" 沒有這個檔案（404）","not-found");
+        }
+        if(resp.status===416){ /* saved partial no longer valid */
+          return idbDelete("partials",key).then(function(){
+            throw modelError("續傳位置失效，改從頭下載這個檔案","range");
+          });
+        }
+        if(resp.status===429||resp.status===403)
+          throw modelError(source.name+" 限流（HTTP "+resp.status+"），換來源重試","rate");
+        if(!resp.ok)
+          throw modelError(source.name+" 回應 HTTP "+resp.status+"，換來源重試","http-"+resp.status);
+        var ctype=(resp.headers&&resp.headers.get("content-type"))||"";
+        if(/text\/html/i.test(ctype)){
+          dead[source.url]=true;
+          if(source.sameSite||source.drive)deadSourceKeys[source.name+"|"+repo]=true;
+          throw modelError(source.name+" 回傳的是網頁不是模型檔（同站可能還沒放模型）","html");
+        }
+        var serverTotal=0;
+        if(resp.status===206){
+          var cr=(resp.headers&&resp.headers.get("content-range"))||"";
+          var m=cr.match(/\/(\d+)\s*$/);
+          serverTotal=m?parseInt(m[1],10):(expected||0);
+          if(!have){chunks=[];received=0;}
+        }else{
+          /* server ignored Range (or fresh download): start this file over */
+          chunks=[];received=0;have=0;
+          var cl=resp.headers&&resp.headers.get("content-length");
+          serverTotal=cl?parseInt(cl,10):0;
+        }
+        var total=serverTotal||expected||0;
+        var lastSave=0,lastSaveBytes=received;
+        function savePartial(force){
+          var now=Date.now();
+          if(!force&&received-lastSaveBytes<4194304&&now-lastSave<3000)
+            return Promise.resolve();
+          lastSave=now;lastSaveBytes=received;
+          var blob=new Blob(chunks);
+          return idbPut("partials",{key:key,repo:repo,file:file,size:received,
+            blob:blob,updatedAt:now}).catch(function(){});
+        }
+        function progress(){
+          var sec=Math.max(0.1,(Date.now()-startedAt)/1000);
+          onProgress({file:file,loaded:received,total:total,
+            speed:sessionBytes/sec,source:source.name,attempt:attempt,resumedFrom:have});
+        }
+        progress();
+        var readAll;
+        if(resp.body&&resp.body.getReader){
+          var reader=resp.body.getReader();
+          readAll=(function pump(){
+            return reader.read().then(function(r){
+              if(r.done)return null;
+              armStall();
+              chunks.push(r.value);received+=r.value.length;sessionBytes+=r.value.length;
+              progress();
+              return savePartial(false).then(pump);
+            });
+          })();
+        }else{
+          readAll=resp.arrayBuffer().then(function(ab){
+            var u8=new Uint8Array(ab);
+            chunks.push(u8);received+=u8.length;sessionBytes+=u8.length;progress();
+          });
+        }
+        return readAll.then(function(){
+          clearTimeout(stallTimer);
+          var blob=new Blob(chunks);
+          var want=serverTotal||expected;
+          if(want&&blob.size<want){
+            return savePartial(true).then(function(){
+              throw modelError("下載中斷（收到 "+fmtMB(blob.size)+"／"+fmtMB(want)+
+                "），已保留進度，下次從中斷處續傳","truncated");
+            });
+          }
+          if(expected&&blob.size!==expected&&blob.size!==serverTotal){
+            return idbDelete("partials",key).then(function(){
+              throw modelError("檔案大小不對（"+fmtMB(blob.size)+"，應為 "+fmtMB(expected)+
+                "），可能下載損壞，換來源重下這個檔案","size");
+            });
+          }
+          if(/\.json$/.test(file)){
+            return blob.text().then(function(t){
+              try{JSON.parse(t);}catch(e){
+                dead[source.url]=true;
+                throw modelError(source.name+" 的 "+file+" 不是正確的 JSON，換來源重下","json");
+              }
+              return{blob:blob,source:source.name};
+            });
+          }
+          return{blob:blob,source:source.name};
+        },function(err){
+          clearTimeout(stallTimer);
+          /* keep whatever arrived so the next try resumes instead of restarting */
+          return savePartial(true).then(function(){throw err;});
+        });
+      }).catch(function(err){
+        clearTimeout(stallTimer);
+        if(!(err&&err.human)&&(source.drive||source.sameSite))
+          deadSourceKeys[source.name+"|"+repo]=true; /* e.g. Drive CORS block: skip it for the remaining files */
+        lastErr=(err&&err.human)?err:modelError(
+          (navigator.onLine===false?"目前離線，":"網路中斷或來源連不上（")+source.name+
+          (navigator.onLine===false?"":"）")+"。已下載的部分有保留，之後只補缺少的部分。","network");
+        if(attempt>=maxAttempts||!nextSource())throw lastErr;
+        var delay=(err&&err.code==="not-found")?150:
+          delays[Math.min(attempt-1,delays.length-1)];
+        onProgress({file:file,loaded:received,total:expected||0,speed:0,
+          source:source.name,attempt:attempt,retryInMs:delay,error:lastErr.human});
+        return sleepMs(delay).then(tryOnce);
+      });
+    });
+  }
+  return tryOnce();
+}
+function downloadVariant(kind,opts){
+  opts=opts||{};
+  var slot=modelSlots[kind];
+  if(slot.downloadPromise)return slot.downloadPromise;
+  slot.downloadPromise=(function(){
+    var backendPromise=opts.backend?Promise.resolve(opts.backend):preferredBackend();
+    return backendPromise.then(function(backend){
+      return checkVariant(kind,backend).then(function(info){
+        if(info.complete){
+          slot.cacheState="complete";slot.lastError="";renderModelAdmin();
+          return info; /* cache hit: zero downloads */
+        }
+        slot.cacheState="downloading";slot.lastError="";slot.persistWarning="";
+        renderModelAdmin();
+        return requestPersistStorage().then(function(){
+          var baseCached=info.cachedBytes,sessionDone=0;
+          var missing=info.missing.slice(),chain=Promise.resolve();
+          var lastProgressRender=0;
+          missing.forEach(function(f,idx){
+            chain=chain.then(function(){
+              slot.dl={backend:backend,repo:info.repo,file:f.file,fileIndex:idx+1,
+                filesTotal:missing.length,loadedBytes:baseCached+sessionDone,
+                totalBytes:info.totalExpected,speed:0,source:"",attempt:0,status:""};
+              renderModelAdmin();
+              return downloadFile(info.repo,f.file,f.expected,function(p){
+                var nowMs=Date.now();
+                if(!p.retryInMs&&nowMs-lastProgressRender<200)return;
+                lastProgressRender=nowMs;
+                var loaded=baseCached+sessionDone+p.loaded;
+                slot.dl={backend:backend,repo:info.repo,file:f.file,fileIndex:idx+1,
+                  filesTotal:missing.length,loadedBytes:loaded,
+                  totalBytes:info.totalExpected,speed:p.speed||0,source:p.source||"",
+                  attempt:p.attempt||0,
+                  status:p.retryInMs?("失敗，"+Math.round(p.retryInMs/100)/10+
+                    " 秒後換來源重試（第 "+p.attempt+" 次）"):""};
+                var pct=info.totalExpected?Math.min(99,loaded/info.totalExpected*100):0;
+                announceModel("⬇ 下載"+MODEL_INFO[kind].label+" "+Math.round(pct)+"%（"+
+                  fmtMB(loaded)+"／"+fmtMB(info.totalExpected)+
+                  (p.speed?" · "+fmtMB(p.speed)+"/s":"")+
+                  (p.source?" · 來源："+p.source:"")+"，只補缺少檔案）",pct);
+                renderModelAdmin();
+              },opts).then(function(result){
+                sessionDone+=result.blob.size;
+                return storeBlob(info.repo,f.file,result.blob,result.source)
+                  .then(function(saved){
+                    if(saved.memoryOnly)
+                      slot.persistWarning="手機儲存空間不足，這個檔案只能先存在本次開啟的記憶體，關閉頁面後需要再下載。請清出空間後到模型後台重新下載。";
+                  });
+              });
+            });
+          });
+          return chain.then(function(){
+            return checkVariant(kind,backend,true).then(function(finalInfo){
+              slot.dl=null;
+              if(!finalInfo.complete)
+                throw modelError("模型還缺 "+finalInfo.missing.length+
+                  " 個檔案。已下載的部分有保留，按「補齊缺少檔案」只會下缺少的部分。","incomplete");
+              slot.cacheState="complete";slot.lastError="";
+              announceModel("✓ "+MODEL_INFO[kind].label+" 已完整存入手機，之後直接從手機載入、不再下載。",100);
+              return refreshStorageInfo().then(function(){return finalInfo;});
+            });
+          });
+        });
+      });
+    }).catch(function(err){
+      slot.dl=null;slot.cacheState="failed";
+      slot.lastError=humanModelError(err);
+      if(err&&(/quota|storage|space/i.test(String(err.message||""))))err.noFallback=true;
+      renderModelAdmin();
+      throw err;
+    }).then(function(info){
+      slot.downloadPromise=null;renderModelAdmin();modelStatusSummary();
+      return info;
+    },function(err){
+      slot.downloadPromise=null;renderModelAdmin();modelStatusSummary();
+      throw err;
+    });
+  })();
+  return slot.downloadPromise;
+}
+function deleteModelCache(kind){
+  var slot=modelSlots[kind];
+  if(slot.downloadPromise)return Promise.resolve(false);
+  var repos=[MODEL_INFO[kind].id,MODEL_INFO[kind].v3id];
+  var allFiles=MODEL_COMMON_FILES.concat([
+    "onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx",
+    "onnx/encoder_model_fp16.onnx","onnx/decoder_model_merged_fp16.onnx"]);
+  var chain=Promise.resolve();
+  repos.forEach(function(repo){
+    allFiles.forEach(function(file){
+      chain=chain.then(function(){
+        delete memoryBlobs[repo+"/"+file];
+        return Promise.all([
+          openModelCache(MODEL_CACHE_NAME).then(function(c){
+            return c?c.delete(canonicalModelUrl(repo,file)).catch(function(){}):null;}),
+          openModelCache(LEGACY_CACHE_NAME).then(function(c){
+            return c?c.delete(canonicalModelUrl(repo,file)).catch(function(){}):null;}),
+          idbDelete("files",repo+"/"+file),
+          idbDelete("partials",repo+"/"+file)
+        ]);
+      });
+    });
+    chain=chain.then(function(){return idbDelete("meta",repo);});
+  });
+  return chain.then(function(){
+    slot.state="idle";slot.promise=null;slot.warmed=false;slot.lastError="";
+    slot.persistWarning="";slot.verifyNote="";
+    return preferredBackend().then(function(backend){
+      return checkVariant(kind,backend);
+    }).then(function(){
+      return refreshStorageInfo();
+    }).then(function(){modelStatusSummary();return true;});
+  });
+}
+function verifyModel(kind,backend){
+  var slot=modelSlots[kind];
+  var backendPromise=backend?Promise.resolve(backend):preferredBackend();
+  return backendPromise.then(function(b){
+    return checkVariant(kind,b).then(function(info){
+      if(!info.complete){
+        slot.verifyNote="完整性檢查：缺 "+info.missing.length+" 個檔案（"+
+          info.missing.map(function(f){return f.file;}).join("、")+"）";
+        renderModelAdmin();return info;
+      }
+      var chain=Promise.resolve(),bad=[];
+      info.files.forEach(function(f){
+        chain=chain.then(function(){
+          var entry=info.manifest&&info.manifest.files&&info.manifest.files[f.file];
+          if(!entry||!entry.sha256)return null;
+          return readStoredBlob(info.repo,f.file).then(function(blob){
+            if(!blob){bad.push(f.file);return null;}
+            return sha256Hex(blob).then(function(h){
+              if(h&&h!==entry.sha256)bad.push(f.file);
+            });
+          });
+        });
+      });
+      return chain.then(function(){
+        slot.verifyNote=bad.length?
+          "完整性檢查："+bad.join("、")+" 校驗不符，建議重新下載這個模型。":
+          "完整性檢查通過 ✓（檔案清單、大小、版本標記相符，小檔案 SHA-256 相符）";
+        renderModelAdmin();return info;
+      });
+    });
+  });
+}
+/* ---- admin UI ---- */
+var adminBuilt=false;
+function buildModelAdmin(){
+  if(adminBuilt)return;adminBuilt=true;
+  var list=$("modelAdminList");if(!list)return;
+  list.innerHTML=["en","zh"].map(function(kind){
+    var title=kind==="en"?"👂 英文模型 base.en（聽他說英文）":"🎙️ 中文模型 base（我說中文）";
+    return '<div class="model-card" id="admin-'+kind+'-card">'+
+      '<div class="mc-head"><span class="mc-name">'+title+'</span>'+
+      '<span class="mc-badge" id="admin-'+kind+'-badge">檢查中…</span></div>'+
+      '<div class="mc-meta" id="admin-'+kind+'-meta"></div>'+
+      '<div class="mc-status" id="admin-'+kind+'-status" aria-live="polite"></div>'+
+      '<div class="mc-bar" id="admin-'+kind+'-barwrap"><i id="admin-'+kind+'-bar"></i></div>'+
+      '<ul class="mc-files" id="admin-'+kind+'-files"></ul>'+
+      '<div class="mc-actions">'+
+      '<button type="button" class="primary" data-kind="'+kind+'" data-action="download">⬇ 預先下載到手機</button>'+
+      '<button type="button" data-kind="'+kind+'" data-action="redownload">↻ 重新下載</button>'+
+      '<button type="button" class="danger" data-kind="'+kind+'" data-action="delete">🗑 刪除快取</button>'+
+      '</div></div>';
+  }).join("");
+  list.querySelectorAll("button[data-action]").forEach(function(btn){
+    btn.onclick=function(){
+      var kind=btn.getAttribute("data-kind"),action=btn.getAttribute("data-action");
+      if(action==="download")downloadVariant(kind).catch(function(){});
+      else if(action==="redownload")
+        deleteModelCache(kind).then(function(){return downloadVariant(kind);})
+          .catch(function(){});
+      else if(action==="delete")deleteModelCache(kind);
+    };
+  });
+  var all=$("adminDownloadAll");
+  if(all)all.onclick=function(){
+    all.disabled=true;
+    downloadVariant("en").catch(function(){})
+      .then(function(){return downloadVariant("zh").catch(function(){});})
+      .then(function(){renderModelAdmin();modelStatusSummary();});
+  };
+  var adminBtn=$("adminBtn");
+  if(adminBtn)adminBtn.onclick=function(){
+    openDrawer();
+    setTimeout(function(){
+      var panel=$("modelAdminPanel");
+      if(panel)panel.scrollIntoView({behavior:"smooth",block:"start"});
+    },60);
+  };
+}
+function renderModelAdmin(){
+  buildModelAdmin();
+  var storageEl=$("adminStorage");
+  if(storageEl)storageEl.textContent=storageInfoText;
+  ["en","zh"].forEach(function(kind){
+    var slot=modelSlots[kind],info=slot.cache;
+    var card=$("admin-"+kind+"-card");if(!card)return;
+    var badge=$("admin-"+kind+"-badge"),meta=$("admin-"+kind+"-meta"),
+        status=$("admin-"+kind+"-status"),barWrap=$("admin-"+kind+"-barwrap"),
+        bar=$("admin-"+kind+"-bar"),filesEl=$("admin-"+kind+"-files");
+    card.className="model-card"+(slot.cacheState==="complete"?" ready":
+      slot.cacheState==="failed"?" failed":"");
+    var backendLabel=info?(info.backend==="webgpu"?"WebGPU fp16":"WASM q8"):"";
+    meta.textContent=info?(info.repo+" · "+backendLabel+" · 共 "+fmtMB(info.totalExpected)+
+      (info.backend==="webgpu"
+        ?" · 下載來源：Hugging Face（WebGPU fp16 版不在 Google 雲端後台；下載失敗會改用雲端後台的 quantized 版）"
+        :" · 下載來源：Google 雲端後台優先")+
+      " · 檔案清單 v"+MODEL_MANIFEST_VERSION+" · Cache Storage＋IndexedDB"):"";
+    var pct=0,showBar=false;
+    if(slot.cacheState==="checking"){
+      badge.textContent="檢查中…";badge.className="mc-badge";
+      status.textContent="正在檢查手機裡的模型檔案…";
+    }else if(slot.cacheState==="downloading"&&slot.dl){
+      var dl=slot.dl;
+      pct=dl.totalBytes?Math.min(99,dl.loadedBytes/dl.totalBytes*100):0;
+      showBar=true;
+      badge.textContent="下載中 "+Math.round(pct)+"%";badge.className="mc-badge busy";
+      status.textContent="⬇ 正在下載 "+dl.file+"（缺檔 "+dl.fileIndex+"／"+dl.filesTotal+
+        "）· "+fmtMB(dl.loadedBytes)+"／"+fmtMB(dl.totalBytes)+
+        (dl.speed?" · "+fmtMB(dl.speed)+"/s":"")+
+        (dl.source?" · 來源："+dl.source:"")+
+        (dl.status?" · "+dl.status:"")+"。已下好的檔案不會重下。";
+    }else if(slot.cacheState==="complete"&&info){
+      badge.textContent="✓ 可離線辨識";badge.className="mc-badge ok";
+      status.textContent="✓ 已完整存入手機（"+fmtMB(info.cachedBytes)+"，"+
+        info.presentCount+"／"+info.files.length+" 檔）"+
+        (slot.state==="ready"?"，且已載入":"")+
+        "。之後開啟直接從手機載入，不再下載。";
+      showBar=true;pct=100;
+    }else if(slot.cacheState==="failed"){
+      badge.textContent="下載失敗";badge.className="mc-badge bad";
+      status.textContent="✕ "+(slot.lastError||"下載失敗")+
+        (info?" 目前已存 "+info.presentCount+"／"+info.files.length+" 檔（"+
+          fmtMB(info.cachedBytes+info.partialBytes)+"，含未下完的部分）。":"");
+      if(info&&info.totalExpected){showBar=true;
+        pct=Math.min(99,(info.cachedBytes+info.partialBytes)/info.totalExpected*100);}
+    }else if(info&&slot.cacheState==="partial"){
+      badge.textContent="未下完整";badge.className="mc-badge bad";
+      status.textContent="◐ 已存 "+info.presentCount+"／"+info.files.length+" 檔（"+
+        fmtMB(info.cachedBytes)+(info.partialBytes?"，另有未下完的 "+fmtMB(info.partialBytes):"")+
+        "），還缺 "+info.missing.length+" 檔。按「補齊缺少檔案」只下缺少的部分。";
+      showBar=true;
+      pct=info.totalExpected?Math.min(99,(info.cachedBytes+info.partialBytes)/info.totalExpected*100):0;
+    }else if(info){
+      badge.textContent="未下載";badge.className="mc-badge";
+      status.textContent="○ 尚未下載（約 "+fmtMB(info.totalExpected)+
+        "）。建議連 Wi-Fi 先按「預先下載到手機」，只需成功一次。";
+    }
+    if(slot.persistWarning)status.textContent+=" ⚠ "+slot.persistWarning;
+    if(slot.verifyNote)status.textContent+=" "+slot.verifyNote;
+    barWrap.className="mc-bar"+(showBar?" on":"");
+    bar.style.width=pct+"%";
+    if(info){
+      filesEl.innerHTML=info.files.map(function(f){
+        if(f.present)return '<li><span class="ok">✓</span> '+esc(f.file)+" · "+fmtMB(f.size)+"</li>";
+        if(f.partial)return '<li><span class="miss">◐</span> '+esc(f.file)+" · 已下 "+
+          fmtMB(f.partial)+"／"+fmtMB(f.expected)+"（可續傳）</li>";
+        return '<li><span class="miss">○</span> '+esc(f.file)+" · "+fmtMB(f.expected)+"（缺）</li>";
+      }).join("");
+    }
+    card.querySelectorAll("button[data-action]").forEach(function(btn){
+      var action=btn.getAttribute("data-action"),busy=!!slot.downloadPromise;
+      if(action==="download"){
+        btn.disabled=busy||slot.cacheState==="complete"||slot.cacheState==="checking";
+        btn.textContent=busy?"⬇ 下載中…":
+          slot.cacheState==="complete"?"✓ 已下載到手機":
+          (slot.cacheState==="partial"||slot.cacheState==="failed")?"⬇ 補齊缺少檔案":
+          "⬇ 預先下載到手機";
+      }else if(action==="redownload"){
+        btn.disabled=busy||slot.cacheState==="checking";
+      }else if(action==="delete"){
+        btn.disabled=busy||!info||(info.presentCount===0&&info.partialBytes===0);
+      }
+    });
+  });
+  var all=$("adminDownloadAll");
+  if(all){
+    var anyBusy=!!(modelSlots.en.downloadPromise||modelSlots.zh.downloadPromise);
+    var bothComplete=modelSlots.en.cacheState==="complete"&&
+      modelSlots.zh.cacheState==="complete";
+    all.disabled=anyBusy||bothComplete;
+    all.textContent=anyBusy?"⬇ 模型下載中…（進度見上方）":
+      bothComplete?"✓ 兩個模型都已存入手機，不再下載":
+      "⬇ 一鍵下載／補齊兩個模型（建議 Wi-Fi）";
+  }
+}
+function initModelAdmin(){
+  buildModelAdmin();renderModelAdmin();
+  requestPersistStorage().then(function(){return refreshStorageInfo();});
+  preferredBackend().then(function(backend){
+    return checkVariant("en",backend).then(function(){
+      return checkVariant("zh",backend);
+    });
+  }).then(function(){modelStatusSummary();}).catch(function(err){modelStatusSummary();showErr(humanModelError(err));});
+}
+/* exposed for verification / debugging in the browser console */
+window.LiveTalkModels={
+  version:MODEL_MANIFEST_VERSION,
+  check:function(kind,backend){
+    return backend?checkVariant(kind,backend):
+      preferredBackend().then(function(b){return checkVariant(kind,b);});
+  },
+  download:function(kind,opts){return downloadVariant(kind,opts||{});},
+  remove:function(kind){return deleteModelCache(kind);},
+  verify:function(kind,backend){return verifyModel(kind,backend);},
+  customCache:modelCustomCache,
+  _debugStore:function(repo,file,blob,source){
+    return storeBlob(repo,file,blob,source||"test");
+  },
+  _debugDeleteFile:function(repo,file){
+    delete memoryBlobs[repo+"/"+file];
+    return Promise.all([
+      openModelCache(MODEL_CACHE_NAME).then(function(c){
+        return c?c.delete(canonicalModelUrl(repo,file)).catch(function(){}):null;}),
+      idbDelete("files",repo+"/"+file),idbDelete("partials",repo+"/"+file)
+    ]).then(function(){return refreshManifest(repo);});
+  }
+};
+initModelAdmin();
+
 function loadWasm(kind,silent){
   var info=MODEL_INFO[kind];
   return import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js")
   .then(function(mod){
-    mod.env.allowLocalModels=false;
-    mod.env.useBrowserCache=true;
+    configureTransformersEnv(mod);
     if(mod.env.backends&&mod.env.backends.onnx&&mod.env.backends.onnx.wasm){
       mod.env.backends.onnx.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/";
       mod.env.backends.onnx.wasm.simd=true;
@@ -1096,8 +2091,7 @@ function loadWebGPU(kind){
   var info=MODEL_INFO[kind];
   return import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js")
   .then(function(mod){
-    mod.env.allowLocalModels=false;
-    mod.env.useBrowserCache=true;
+    configureTransformersEnv(mod);
     if(mod.env.backends&&mod.env.backends.onnx&&mod.env.backends.onnx.wasm){
       mod.env.backends.onnx.wasm.numThreads=window.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
     }
@@ -1110,23 +2104,42 @@ function loadWebGPU(kind){
     });
   });
 }
+function loadPipeline(kind,backend){
+  var slot=modelSlots[kind];
+  var load=backend==="webgpu"?loadWebGPU(kind):loadWasm(kind,false);
+  return load.then(function(t){
+    slot.backendKind=backend;
+    slot.backendLabel=backend==="webgpu"?"WebGPU":"WASM";
+    return t;
+  });
+}
 function loadMain(kind){
   var slot=modelSlots[kind];
-  return checkWebGPU().then(function(has){
-    if(has&&!forceWasm){
-      return loadWebGPU(kind).then(function(t){
-        slot.backendKind="webgpu";slot.backendLabel="WebGPU";return t;
-      }).catch(function(err){
-        if(window.console)console.warn("webgpu load failed, falling back to wasm",kind,err);
-        forceWasm=true;
-        announceModel("WebGPU 模型載入失敗，改用 WASM 版（"+MODEL_INFO[kind].label+"，約 "+MODEL_INFO[kind].mb+"MB）…",0);
-        return loadWasm(kind,false).then(function(t){
-          slot.backendKind="wasm";slot.backendLabel="WASM";return t;
+  return preferredBackend().then(function(backend){
+    /* model admin first: complete on the phone -> zero downloads;
+       incomplete -> download only the missing files, with resume,
+       source rotation and visible progress, then load from the phone */
+    return downloadVariant(kind,{backend:backend}).then(function(info){
+      announceModel("⏳ "+MODEL_INFO[kind].label+" 已在手機（"+
+        info.presentCount+"/"+info.files.length+" 檔），從快取載入中，不重新下載…",100);
+      return loadPipeline(kind,backend);
+    }).catch(function(err){
+      if(window.console)console.warn("model load failed",kind,backend,err);
+      if(backend==="webgpu"&&!forceWasm&&!(err&&err.noFallback)){
+        /* WebGPU pipeline (or its fp16 files) failed: same precise model
+           on WASM. The q8 files go through the same admin download. */
+        setForceWasm();
+        announceModel("WebGPU 版載入失敗，改用 WASM 版同模型（"+
+          MODEL_INFO[kind].label+"，約 "+MODEL_INFO[kind].mb+"MB）…",0);
+        return downloadVariant(kind,{backend:"wasm"}).then(function(){
+          return loadPipeline(kind,"wasm");
         });
-      });
-    }
-    return loadWasm(kind,false).then(function(t){
-      slot.backendKind="wasm";slot.backendLabel="WASM";return t;
+      }
+      if(!err||!err.human){
+        var e=modelError("模型已下載但載入失敗，檔案可能損壞。請到「模型後台」按該模型的「重新下載」；也可以先用系統語音辨識／鍵盤聽寫。","load");
+        e.cause=err;throw e;
+      }
+      throw err;
     });
   }).then(function(t){
     return{transcriber:t,kind:kind,label:MODEL_INFO[kind].label,
@@ -1140,7 +2153,7 @@ function ensureTranscriber(mode){
   var kind=modelKindFor(mode),slot=modelSlots[kind];
   if(slot.promise)return slot.promise;
   slot.state="loading";
-  announceModel("⬇ 準備語音模型（"+MODEL_INFO[kind].label+"，第一次下載只一次，之後用快取；載入完成才開始辨識）…",0);
+  announceModel("⏳ 準備語音模型（"+MODEL_INFO[kind].label+"：先檢查手機快取，完整就直接載入，缺檔才補下載；載入完成才開始辨識）…",0);
   modelStatusSummary();
   slot.promise=loadMain(kind).then(function(bundle){
     slot.state="ready";
@@ -1509,21 +2522,22 @@ function deliverTranscript(mode,base,text){
   setStage("第 3 步 · 核對你的中文","確認沒問題就按核對區下方「確認，唸出英文」",full,false);
   $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});
 }
-function fallbackAfterModelFail(mode,base){
+function fallbackAfterModelFail(mode,base,err){
+  var reason=err?humanModelError(err):"";
   if(SR){
     if(mode!=="him"){zhInput.value=base||"";showCheck(true);updateSendBtn();
-      setRecStatus("語音模型載入失敗，改用系統語音辨識，請再說一次中文…",true);}
-    setStage("改用系統語音辨識","模型載入失敗，請再說一次","聆聽中…",false);
+      setRecStatus("語音模型載入失敗（"+reason+"）改用系統語音辨識，請再說一次中文…",true);}
+    setStage("改用系統語音辨識",reason||"模型載入失敗，請再說一次","聆聽中…",false);
     startSR(mode);
   }else if(mode==="him"){
     setStep(1,0);
-    setStage("語音模型載入失敗","","請檢查網路後再試，或開右上角「工具」打字翻譯。",false);
+    setStage("語音模型載入失敗","",reason||"請檢查網路後再試，或開右上角「工具」打字翻譯。",false);
     showStageTools(true);updateHimTools(true);
-    showErr("語音模型下載失敗，這個瀏覽器也沒有系統語音辨識。請檢查網路（模型約 77–150MB，建議 Wi-Fi）後再試。");
+    showErr((reason||"語音模型下載失敗")+" 這個瀏覽器也沒有系統語音辨識；可到核對區「模型後台」查看進度並補齊缺少檔案（建議 Wi-Fi）。");
   }else{
     showCheck(true);zhInput.value=base||"";updateSendBtn();setStep(3,hasHeardEnglish?2:0);
     setStage("改用鍵盤麥克風輸入","","點下方框框，再點鍵盤上的 🎤 說中文，字會直接打進來。",false);
-    keyboardFallback("語音模型載入失敗，改用鍵盤輸入："+KEYBOARD_HINT);
+    keyboardFallback("語音模型載入失敗（"+reason+"）改用鍵盤輸入："+KEYBOARD_HINT);
     $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});
   }
 }
@@ -1629,7 +2643,7 @@ function processAudio(blob,r){
         /* WebGPU session died mid-inference: reload the SAME precise
            model on WASM and retry, rather than dropping accuracy */
         status("WebGPU 辨識失敗，改用 WASM 版同模型重新辨識…");
-        forceWasm=true;slot.state="idle";slot.promise=null;slot.warmed=false;
+        setForceWasm();slot.state="idle";slot.promise=null;slot.warmed=false;
         return ensureTranscriber(mode).then(function(b2){
           bundleUsed=b2;return runOnce(dec.audio,b2);
         });
@@ -1669,7 +2683,7 @@ function processAudio(blob,r){
     if(token!==transcribeToken)return;
     if(window.console)console.warn("transcription failed",err);
     done();setPerf("");
-    fallbackAfterModelFail(mode,base);
+    fallbackAfterModelFail(mode,base,err);
   });
 }
 
