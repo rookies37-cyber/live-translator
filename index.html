@@ -364,6 +364,23 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
   #recStatus{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .sug{min-height:68px}
 }
+
+/* ---- English reply voice: male / female toggle ---- */
+.voice-row{display:flex;align-items:center;gap:10px;margin-top:11px;flex-wrap:wrap}
+.voice-row .vlab{font-size:13.5px;font-weight:800;color:var(--sub);flex:none}
+.voice-seg{display:flex;background:var(--card2);border:1.5px solid var(--line);border-radius:999px;padding:3px;gap:3px;flex:none}
+.voice-seg button{padding:8px 20px;border-radius:999px;background:transparent;color:var(--sub);
+  font-size:15px;font-weight:900;min-height:40px;transition:background .2s,color .2s}
+.voice-seg button.on-male{background:linear-gradient(135deg,#12c2b8,var(--me2));color:#fff;
+  box-shadow:0 5px 14px rgba(6,119,201,.35)}
+.voice-seg button.on-female{background:linear-gradient(135deg,#ffa03d,var(--him2));color:#fff;
+  box-shadow:0 5px 14px rgba(244,63,110,.35)}
+#voiceStatus{font-size:12px;color:var(--sub);line-height:1.5;flex:1 1 150px;min-width:0}
+@media(max-width:560px){
+  .voice-row{gap:8px;margin-top:9px}
+  .voice-seg button{padding:7px 17px;font-size:14.5px;min-height:38px}
+  #voiceStatus{flex:1 1 100%}
+}
 </style>
 </head>
 <body>
@@ -415,6 +432,14 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
     <p class="desc">按右邊大按鈕「我說中文」開始錄音，說完再按一次停止，辨識出的中文會自動填入下方框框；點框框可以直接改字，確認沒問題再按最下方按鈕唸出英文。</p>
     <p id="recStatus" aria-live="polite">按「我說中文」錄音，說完再按一次停止，文字會填入下方框框；也可以點框框用鍵盤 🎤 說或打字。</p>
     <textarea id="zhInput" rows="2" placeholder="辨識出的中文會出現在這裡，可直接打字"></textarea>
+    <div class="voice-row">
+      <span class="vlab">🔊 英文回話聲音</span>
+      <div class="voice-seg" role="group" aria-label="英文回話聲音性別">
+        <button type="button" id="voiceMale" aria-pressed="true">👨 男聲</button>
+        <button type="button" id="voiceFemale" aria-pressed="false">👩 女聲</button>
+      </div>
+      <span id="voiceStatus" aria-live="polite">點選即試聽</span>
+    </div>
     <button class="btn send" id="sendBtn" type="button" disabled>✓ 確認，唸出英文（先錄中文）</button>
     <div id="modelBox">
       <p id="modelStatus">第一次使用會下載 Whisper 精準版 base 模型（約 77MB；支援 WebGPU 的裝置約 150MB、辨識快很多），只下載一次並快取，建議 Wi-Fi 先下載；之後錄完在本機辨識，文字填入上方框框。</p>
@@ -462,7 +487,7 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
       <label class="set"><input type="checkbox" id="speakZh"> 他說英文時唸出中文</label>
       <label class="set"><input type="checkbox" id="autoDetect"> 自動偵測語言（單一麥克風）</label>
       <label class="set">語速 <input type="range" id="rate" min="0.6" max="1.25" step="0.05" value="0.95"> <span id="rateVal">0.95×</span></label>
-      <label class="set">英文聲音 <select id="voiceSel"><option value="">系統預設</option></select></label>
+      <label class="set">指定英文聲音（進階） <select id="voiceSel"><option value="">依男聲／女聲自動挑選</option></select></label>
       <label class="set">語音模型 <select id="modelSel"><option value="base">精準版 Whisper base（準確優先，約77MB）</option><option value="tiny">快速版 Whisper tiny（較快、較不準，約43MB）</option></select></label>
       <label class="set"><input type="checkbox" id="draftToggle" checked> 快速草稿（tiny 先出字、base 校正為準）</label>
     </div>
@@ -588,29 +613,121 @@ function translate(text,sl,tl){
   return attempt(0).then(function(out){cache[key]=out;return out;});
 }
 
-/* ---------- speech synthesis ---------- */
+/* ---------- speech synthesis: English reply voice (male / female) ---------- */
 var voices=[];
+/* remembered choice; male by default */
+var voiceGender="male";
+try{var savedGender=localStorage.getItem("liveTalkVoiceGender");
+  if(savedGender==="male"||savedGender==="female")voiceGender=savedGender;}catch(e){}
+/* well-known system English voice names, most preferred first
+   (iOS/macOS, Windows/Edge, Android/Chrome, Amazon Polly-style names) */
+var MALE_VOICES=["aaron","daniel","david","guy","christopher","eric","brian","andrew",
+  "alex","fred","george","arthur","oliver","ryan","thomas","james","mark","richard",
+  "roger","steffan","davis","tony","jason","sean","patrick","liam","connor","rishi",
+  "gordon","lee","russell","bruce","ralph","reed","rocko","eddy","grandpa","matthew",
+  "justin","joey","kevin","nathan","william","henry","jack","albert","nicky"];
+var FEMALE_VOICES=["samantha","aria","jenny","zira","karen","moira","tessa","fiona",
+  "victoria","serena","kate","susan","michelle","ana","emma","ava","joanna","salli",
+  "kimberly","amy","nicole","catherine","allison","hazel","libby","sonia","natasha",
+  "clara","veena","neerja","heera","martha","stephanie","emily","kathy","shelley",
+  "sandy","flo","grandma","nancy","sara","amber","ashley","cora","elizabeth","monica",
+  "natalie","maisie","mia","lekha","kalpana"];
+function genderOfVoice(v){
+  var n=(v.name||"").toLowerCase();
+  if(/female|woman/.test(n))return "female";           /* e.g. Google UK English Female, en-us-x-sfg#female */
+  if(/\bmale\b|\bman\b/.test(n))return "male";          /* e.g. Google UK English Male, en-us-x-iom#male */
+  if(n.indexOf("google us english")>=0)return "female"; /* Chrome's default US voice is female */
+  var i;
+  for(i=0;i<MALE_VOICES.length;i++)
+    if(new RegExp("\\b"+MALE_VOICES[i]+"\\b").test(n))return "male";
+  for(i=0;i<FEMALE_VOICES.length;i++)
+    if(new RegExp("\\b"+FEMALE_VOICES[i]+"\\b").test(n))return "female";
+  return "";
+}
+function voiceScore(v){
+  var s=0,n=(v.name||"").toLowerCase();
+  if(/^en[-_]US/i.test(v.lang))s+=40;
+  else if(/^en[-_]GB/i.test(v.lang))s+=28;
+  else if(/^en[-_]AU/i.test(v.lang))s+=22;
+  else s+=12;
+  if(/natural|neural/.test(n))s+=16;
+  if(/premium|enhanced/.test(n))s+=12;
+  if(v.localService)s+=4;
+  if(v.default)s+=2;
+  var list=(voiceGender==="male")?MALE_VOICES:FEMALE_VOICES;
+  for(var i=0;i<list.length;i++)
+    if(new RegExp("\\b"+list[i]+"\\b").test(n)){s+=Math.max(0,20-i);break;}
+  return s;
+}
+/* pick the English voice for the chosen gender.
+   matched: a voice of that gender exists. Otherwise fall back to any English
+   voice plus a pitch shift (male lower, female higher) and say so in the UI. */
+function pickEnVoice(){
+  var en=voices.filter(function(v){return /^en/i.test(v.lang);});
+  var specified=$("voiceSel").value;
+  if(specified){
+    var sv=en.filter(function(v){return v.name===specified;})[0];
+    if(sv)return{voice:sv,pitch:1,matched:true,specified:true};
+  }
+  var mine=en.filter(function(v){return genderOfVoice(v)===voiceGender;})
+             .sort(function(a,b){return voiceScore(b)-voiceScore(a);});
+  if(mine.length)return{voice:mine[0],pitch:1,matched:true};
+  var any=en.slice().sort(function(a,b){return voiceScore(b)-voiceScore(a);});
+  var fb=any[0]||null;
+  var opposite=fb&&genderOfVoice(fb)&&genderOfVoice(fb)!==voiceGender;
+  var pitch=voiceGender==="male"?(opposite?0.72:0.85):(opposite?1.3:1.15);
+  return{voice:fb,pitch:pitch,matched:false};
+}
+function updateVoiceUI(){
+  var maleBtn=$("voiceMale"),femaleBtn=$("voiceFemale"),st=$("voiceStatus");
+  maleBtn.className=voiceGender==="male"?"on-male":"";
+  femaleBtn.className=voiceGender==="female"?"on-female":"";
+  maleBtn.setAttribute("aria-pressed",voiceGender==="male"?"true":"false");
+  femaleBtn.setAttribute("aria-pressed",voiceGender==="female"?"true":"false");
+  if(!("speechSynthesis" in window)){st.textContent="此瀏覽器不支援語音唸讀";return;}
+  if(!voices.length){st.textContent="正在載入系統聲音…點選即試聽";return;}
+  var p=pickEnVoice(),label=voiceGender==="male"?"男聲":"女聲";
+  if(p.specified)st.textContent="已指定聲音："+p.voice.name+"（工具設定）· 點選男／女聲可切回自動";
+  else if(p.matched)st.textContent="使用 "+p.voice.name+"（"+label+"）· 點選即試聽";
+  else if(p.voice)st.textContent="此裝置沒有"+label+"，改用 "+p.voice.name+"＋"+(voiceGender==="male"?"降低":"提高")+"音調";
+  else st.textContent="此裝置沒有英文聲音，改用系統預設＋"+(voiceGender==="male"?"降低":"提高")+"音調";
+}
+function setVoiceGender(g,preview){
+  voiceGender=g;
+  try{localStorage.setItem("liveTalkVoiceGender",g);}catch(e){}
+  $("voiceSel").value=""; /* gender toggle takes over from any specified voice */
+  updateVoiceUI();
+  if(preview)speak("Hello! This is how I will sound. Nice to meet you.","en-US");
+}
+$("voiceMale").onclick=function(){setVoiceGender("male",true);};
+$("voiceFemale").onclick=function(){setVoiceGender("female",true);};
+$("voiceSel").addEventListener("change",function(){
+  updateVoiceUI();
+  if(this.value)speak("Hello! This is how I will sound. Nice to meet you.","en-US");
+});
 function loadVoices(){
   voices=speechSynthesis.getVoices();
   var sel=$("voiceSel"),cur=sel.value;
-  sel.innerHTML='<option value="">系統預設</option>';
+  sel.innerHTML='<option value="">依男聲／女聲自動挑選</option>';
   voices.filter(function(v){return /^en/i.test(v.lang);}).forEach(function(v){
     var o=document.createElement("option");o.value=v.name;
-    o.textContent=v.name+" ("+v.lang+")";sel.appendChild(o);});
+    var g=genderOfVoice(v);
+    o.textContent=v.name+" ("+v.lang+")"+(g==="male"?" · 男聲":g==="female"?" · 女聲":"");
+    sel.appendChild(o);});
   sel.value=cur;
+  updateVoiceUI();
 }
 if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+else updateVoiceUI();
 function speak(text,lang){
   if(!("speechSynthesis" in window)||!text)return;
   speechSynthesis.cancel();
   var u=new SpeechSynthesisUtterance(text);
   u.lang=lang;u.rate=parseFloat($("rate").value);
   if(lang.indexOf("en")===0){
-    var name=$("voiceSel").value;
-    var v=voices.filter(function(x){return x.name===name;})[0]
-        ||voices.filter(function(x){return /^en[-_]US/i.test(x.lang);})[0]
-        ||voices.filter(function(x){return /^en/i.test(x.lang);})[0];
-    if(v)u.voice=v;
+    var p=pickEnVoice();
+    if(p.voice){u.voice=p.voice;u.lang=p.voice.lang;}
+    u.pitch=p.pitch;
   }else{
     var zv=voices.filter(function(x){return /zh[-_]TW/i.test(x.lang);})[0]
          ||voices.filter(function(x){return /^zh/i.test(x.lang);})[0];
