@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:,">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230aa6a0'/%3E%3Cstop offset='.55' stop-color='%230677c9'/%3E%3Cstop offset='1' stop-color='%23f43f6e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' rx='42' fill='url(%23g)'/%3E%3Ctext x='96' y='122' font-size='82' font-weight='900' fill='white' text-anchor='middle' font-family='sans-serif'%3E%E8%AD%AF%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9eef5">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="即時翻譯">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230aa6a0'/%3E%3Cstop offset='.55' stop-color='%230677c9'/%3E%3Cstop offset='1' stop-color='%23f43f6e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='192' height='192' fill='url(%23g)'/%3E%3Ctext x='96' y='122' font-size='82' font-weight='900' fill='white' text-anchor='middle' font-family='sans-serif'%3E%E8%AD%AF%3C/text%3E%3C/svg%3E">
+<link rel="manifest" id="pwaManifest">
 <title>即時翻譯對話</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -427,6 +435,35 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
 .admin-src code{background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 5px;
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
 @media(max-width:560px){#adminBtn{padding:7px 11px;font-size:12px;min-height:34px}}
+
+/* ---- recognition mode: fast (no download) / precise (Whisper) ---- */
+.mode-row{background:var(--card);border-radius:20px;box-shadow:var(--shadow);
+  padding:11px 13px;display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.mode-seg{display:flex;background:var(--card2);border:1.5px solid var(--line);
+  border-radius:999px;padding:3px;gap:3px;flex:none;max-width:100%}
+.mode-seg button{padding:9px 15px;border-radius:999px;background:transparent;color:var(--sub);
+  font-size:14.5px;font-weight:900;min-height:42px;transition:background .2s,color .2s;white-space:nowrap}
+.mode-seg button.on-fast{background:linear-gradient(135deg,#ffa03d,var(--him2));color:#fff;
+  box-shadow:0 5px 14px rgba(244,63,110,.32)}
+.mode-seg button.on-precise{background:linear-gradient(135deg,#12c2b8,var(--me2));color:#fff;
+  box-shadow:0 5px 14px rgba(6,119,201,.32)}
+.mode-seg button:disabled{opacity:.42;cursor:default}
+#modeStatus{font-size:12.5px;color:var(--sub);line-height:1.55;flex:1 1 230px;min-width:0}
+#modeStatus b{color:var(--ink)}
+#persistStatus,#installHint{flex:1 1 100%;font-size:11.5px;color:var(--sub);line-height:1.6;margin:0}
+#persistStatus b,#installHint b{color:var(--ink)}
+#installBtn{padding:8px 14px;border-radius:999px;background:linear-gradient(135deg,#ffa03d,var(--him2));
+  color:#fff;font-weight:900;font-size:12.5px;flex:none;display:none}
+#installBtn.on{display:block}
+.install-note{font-size:13px;color:var(--sub);line-height:1.75;margin:11px 0 0;
+  background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.install-note b{color:var(--ink)}
+@media(max-width:560px){
+  .mode-row{padding:9px 11px;gap:8px;border-radius:17px}
+  .mode-seg{flex:1 1 100%}
+  .mode-seg button{flex:1;padding:8px 6px;font-size:13.5px;min-height:40px}
+  #modeStatus{flex:1 1 100%;font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -470,6 +507,15 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
     </div>
   </section>
 
+  <!-- recognition mode: system fast (no model download) vs Whisper precise -->
+  <div class="mode-row" aria-label="辨識模式">
+    <div class="mode-seg" role="group" aria-label="辨識模式選擇">
+      <button type="button" id="modeFastBtn" aria-pressed="false">⚡ 免下載快速模式</button>
+      <button type="button" id="modePreciseBtn" aria-pressed="true">🎯 精準模式 Whisper</button>
+    </div>
+    <span id="modeStatus" aria-live="polite">正在檢查手機裡的模型與系統辨識…</span>
+  </div>
+
   <!-- mic buttons -->
   <div class="mics" id="mics">
     <button class="mic him" id="micHim" type="button">
@@ -500,6 +546,9 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
       <div id="modelBarWrap"><div id="modelBar"></div></div>
       <button id="preloadBtn" type="button">⬇ 預先下載模型</button>
       <button id="adminBtn" type="button">🗄️ 模型後台</button>
+      <button id="installBtn" type="button">📲 加入主畫面</button>
+      <p id="persistStatus" aria-live="polite">正在向瀏覽器申請「持久保存」，讓模型不要被自動清掉…</p>
+      <p id="installHint"></p>
     </div>
   </section>
 
@@ -522,10 +571,11 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
   <!-- model admin: download once into this phone, then load from cache -->
   <section class="panel" id="modelAdminPanel">
     <h2>🗄️ 模型後台 <span style="font-weight:600;color:var(--sub);font-size:12.5px">下載一次，之後不再重下載</span></h2>
-    <p class="admin-note">quantized 版模型檔放在你的 <b>Google 雲端後台</b>（WebGPU fp16 版不在雲端後台，從 Hugging Face 下載，失敗會自動改用雲端後台的 quantized 版）（<a href="https://drive.google.com/drive/folders/14uKijJMIK7f95S6T3NoJ2-0olsZsuMPq" target="_blank" rel="noopener">開啟「即時翻譯-語言模型後台」資料夾</a>），網頁下載後存進<b>這支手機的瀏覽器</b>（Cache Storage＋IndexedDB 雙層保存）：<b>只需成功下載一次</b>，之後開啟直接從手機載入、辨識在本機進行；換手機或清除瀏覽器資料才需要再下載一次。運算仍在手機上進行，雲端／網站只負責放檔案、不會讓運算變快。翻譯服務仍需要網路，情境快捷句免網路。</p>
+    <p class="admin-note"><b>打開直接用的做法：</b>精準模式的模型只需<b>第一次下載一次</b>存進這支手機（Cache Storage＋IndexedDB 雙層保存），之後每次開啟會自動檢查：<b>完整就背景載入記憶體暖機、顯示「模型已就緒可直接使用」，不再下載</b>；不完整只補缺少的檔案（已下好的不重下）。手機裡只要有一版完整（WASM quantized 版或 WebGPU fp16 版）就直接用那一版，不會為了換版再下載另一版。quantized 版放在你的 <b>Google 雲端後台</b>（<a href="https://drive.google.com/drive/folders/14uKijJMIK7f95S6T3NoJ2-0olsZsuMPq" target="_blank" rel="noopener">開啟「即時翻譯-語言模型後台」資料夾</a>）；WebGPU fp16 版不在雲端後台、從 Hugging Face 下載，失敗會改用雲端後台的 quantized 版。<b>限制要先說清楚：</b>瀏覽器無法把模型預先裝進手機，所以精準模式第一次仍要下載一次；換手機、換瀏覽器、清除瀏覽器資料或快取被系統清掉時，才需要再下載一次。完全不想等下載時，用上方「⚡ 免下載快速模式」（Safari／Chrome 系統辨識，打開就能說）。運算仍在手機上進行，雲端／網站只負責放檔案、不會讓運算變快。翻譯服務仍需要網路，情境快捷句免網路。</p>
     <div class="admin-storage" id="adminStorage">正在檢查手機儲存空間…</div>
     <div id="modelAdminList"></div>
     <button class="admin-all" id="adminDownloadAll" type="button">⬇ 一鍵下載／補齊兩個模型（建議 Wi-Fi）</button>
+    <p class="install-note" id="installAdminNote"><b>📲 加入主畫面，模型比較不會被清掉：</b><span id="installAdminText">iPhone Safari：點下方「分享」→「加入主畫面」；Android Chrome：點右上「⋮」→「安裝應用程式／加入主畫面」。之後從主畫面圖示開啟，快取較不易被瀏覽器自動清除。注意：主畫面版與 Safari 是分開的儲存空間，第一次從主畫面開啟時精準模型可能需要再下載一次存進主畫面版，之後就直接使用。</span></p>
     <p class="admin-src">下載來源順序：① Google 雲端後台 → ② 同站 <code>models/&lt;模型&gt;/&lt;檔案&gt;</code> → ③ Hugging Face 直連 → ④ hf-mirror 鏡像。失敗會自動換來源重試（間隔拉長），已下載的檔案與未下完的部分都保留，只補缺少的部分，不會整包重下。</p>
   </section>
 
@@ -568,7 +618,7 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
     <div class="hist" id="hist" style="margin-top:12px"><div class="empty">還沒有對話，先按「聽他說英文」聽一句吧。</div></div>
   </section>
 
-  <p class="note">使用提示：錄音需要麥克風權限，錄下的聲音只在本機用 Whisper 模型轉成文字，不會上傳。聽英文用英文專用模型 Whisper base.en（強制英文辨識）、說中文用 Whisper base；辨識一律等精準模型載入完成才開始，不用快速版代替，也不再先顯示草稿。錄音已關閉降噪、回音消除與自動增益，避免手機把子音吃掉；支援 WebGPU 的裝置會自動用 GPU 加速。語音模型在「模型後台」管理（各約 79MB、WebGPU 版各約 149MB）：只需成功下載一次存進手機（Cache Storage＋IndexedDB），之後開啟先檢查檔案清單與大小，完整就直接載入、不再下載；中斷只補缺少的檔案，失敗自動換鏡像重試，建議 Wi-Fi 先在後台預先下載。模型仍載入失敗時會改用系統語音辨識、鍵盤聽寫。辨識不準時可按「重聽原音」確認收音、「沒聽準，重錄英文」重錄，或「修正英文」改字再翻譯。聲音太小會影響準確度，請對方靠近手機、說完整一句再停止。iPhone 請用 Safari 開啟並允許麥克風；若在 App 內建瀏覽器打不開麥克風，請改用 Safari／Chrome 開啟。翻譯經公開翻譯服務即時處理，請勿唸出密碼等敏感資訊。</p>
+  <p class="note">使用提示：打開就能用有兩條路——「⚡ 免下載快速模式」用 Safari／Chrome 系統辨識、不需下載模型（聲音可能送到 Apple／Google 辨識）；「🎯 精準模式」用 Whisper 本機辨識、聲音不上傳，但第一次仍需把模型下載一次存進手機，之後開啟自動檢查快取、完整就背景載入暖機直接使用，不再重複下載；只有換手機／換瀏覽器／清除瀏覽器資料／快取被清掉（或第一次改從主畫面圖示開啟）才需要再下載一次。錄音需要麥克風權限。聽英文用英文專用模型 Whisper base.en（強制英文辨識）、說中文用 Whisper base；精準模式辨識一律等精準模型載入完成才開始，不用弱模型代替，也不再先顯示草稿；快速模式則是使用者自己選的系統辨識。錄音已關閉降噪、回音消除與自動增益，避免手機把子音吃掉；支援 WebGPU 的裝置會自動用 GPU 加速。語音模型在「模型後台」管理（各約 79MB、WebGPU 版各約 149MB）：只需成功下載一次存進手機（Cache Storage＋IndexedDB），之後開啟先檢查檔案清單與大小（兩種版本任一版完整就用那一版），完整就背景載入記憶體暖機、不再下載；中斷只補缺少的檔案，失敗自動換鏡像重試。頁面會申請持久保存並可加入主畫面，讓快取較不易被清掉。模型仍載入失敗時會改用系統語音辨識、鍵盤聽寫。辨識不準時可按「重聽原音」確認收音、「沒聽準，重錄英文」重錄，或「修正英文」改字再翻譯。聲音太小會影響準確度，請對方靠近手機、說完整一句再停止。iPhone 請用 Safari 開啟並允許麥克風；若在 App 內建瀏覽器打不開麥克風，請改用 Safari／Chrome 開啟。翻譯經公開翻譯服務即時處理，請勿唸出密碼等敏感資訊。</p>
     </div>
   </aside>
 </div>
@@ -621,6 +671,152 @@ $("drawerClose").onclick=closeDrawer;
 $("drawerOverlay").onclick=closeDrawer;
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDrawer();});
 setStep(1,0);
+
+/* ---------- recognition mode: fast (system, no download) / precise (Whisper) ----------
+   Default is decided after the on-open cache check (decideDefaultMode):
+   stored choice wins; otherwise precise when the models are already on
+   the phone, fast when system recognition exists but the models are not
+   downloaded yet (open-and-talk immediately), precise when there is no
+   system recogniser. SR itself is detected further down the script. */
+var recogMode="precise",recogModeChosen=false,recogModeDecided=false;
+try{var savedMode=localStorage.getItem("liveTalkRecogMode");
+  if(savedMode==="fast"||savedMode==="precise"){recogMode=savedMode;recogModeChosen=true;}}catch(e){}
+function systemRecogAvailable(){return typeof SR!=="undefined"&&!!SR;}
+function modelsBothReady(){
+  return typeof modelSlots!=="undefined"&&
+    modelSlots.en.state==="ready"&&modelSlots.zh.state==="ready";}
+function modelsBothCached(){
+  return typeof modelSlots!=="undefined"&&
+    modelSlots.en.cacheState==="complete"&&modelSlots.zh.cacheState==="complete";}
+function updateModeUI(){
+  var fastBtn=$("modeFastBtn"),preciseBtn=$("modePreciseBtn"),st=$("modeStatus");
+  if(!fastBtn||!preciseBtn||!st)return;
+  var srOk=systemRecogAvailable();
+  if(recogMode==="fast"&&!srOk)recogMode="precise";
+  fastBtn.disabled=!srOk;
+  fastBtn.className=recogMode==="fast"?"on-fast":"";
+  preciseBtn.className=recogMode==="precise"?"on-precise":"";
+  fastBtn.setAttribute("aria-pressed",recogMode==="fast"?"true":"false");
+  preciseBtn.setAttribute("aria-pressed",recogMode==="precise"?"true":"false");
+  if(recogMode==="fast"){
+    st.innerHTML="<b>⚡ 免下載快速模式：打開就能直接說。</b>用 Safari／Chrome 系統辨識，不用下載模型；聲音可能送到 Apple／Google 辨識，準確度依裝置與網路。要本機辨識、聲音不上傳，切右邊精準模式。";
+  }else if(modelsBothReady()){
+    st.innerHTML="<b>🎯 精準模式：模型已就緒可直接使用。</b>Whisper 已載入記憶體、本機辨識，聲音不上傳，不用再下載。";
+  }else if(modelsBothCached()){
+    st.innerHTML="<b>🎯 精準模式：模型已存這支手機，背景載入中…</b>載入完成就能直接說，不重新下載。等不及可先切快速模式。";
+  }else if(!srOk){
+    st.innerHTML="<b>🎯 精準模式</b>（此瀏覽器沒有系統辨識，快速模式不能用）。模型第一次需下載一次存手機，之後打開直接用；不完整只補缺檔。";
+  }else{
+    st.innerHTML="<b>🎯 精準模式：</b>Whisper 本機辨識、聲音不上傳。第一次需下載模型存手機（只補缺檔），之後打開直接用；不想等下載，先切左邊快速模式。";
+  }
+  if(typeof setMicUI==="function"&&typeof recording!=="undefined")setMicUI();
+}
+function setRecogMode(mode,opts){
+  opts=opts||{};
+  if(mode==="fast"&&!systemRecogAvailable())mode="precise";
+  recogMode=mode;recogModeDecided=true;
+  if(opts.user){
+    recogModeChosen=true;
+    try{localStorage.setItem("liveTalkRecogMode",mode);}catch(e){}
+  }
+  updateModeUI();
+  /* choosing precise is the opt-in to fetch any missing model files now
+     (background, missing files only) so the first tap is not the wait */
+  if(mode==="precise"&&opts.user&&typeof preloadModels==="function")
+    preloadModels(["en","zh"]);
+}
+$("modeFastBtn").onclick=function(){setRecogMode("fast",{user:true});};
+$("modePreciseBtn").onclick=function(){setRecogMode("precise",{user:true});};
+/* Called once the on-open cache check knows whether the models are here. */
+function decideDefaultMode(bothCached){
+  if(recogModeDecided){updateModeUI();return;}
+  recogModeDecided=true;
+  if(recogModeChosen){
+    if(recogMode==="fast"&&!systemRecogAvailable())recogMode="precise";
+  }else if(bothCached||!systemRecogAvailable()){
+    recogMode="precise";
+  }else{
+    recogMode="fast"; /* models not here yet: talk now, download only if chosen */
+  }
+  updateModeUI();
+}
+
+/* ---------- PWA: inline (blob) manifest + add-to-home-screen hint ----------
+   A home-screen launch keeps its cache far longer than a browser tab.
+   Note the honest catch shown in the UI: on iOS the home-screen app has
+   separate storage from Safari, so the precise model may need one more
+   download inside the home-screen version, then it stays. */
+var deferredInstallPrompt=null;
+function isStandaloneApp(){
+  return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||
+    navigator.standalone===true;
+}
+function setupPwaManifest(){
+  try{
+    var icon="data:image/svg+xml,"+encodeURIComponent(
+      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>"+
+      "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>"+
+      "<stop offset='0' stop-color='#0aa6a0'/><stop offset='.55' stop-color='#0677c9'/>"+
+      "<stop offset='1' stop-color='#f43f6e'/></linearGradient></defs>"+
+      "<rect width='512' height='512' rx='112' fill='url(#g)'/>"+
+      "<text x='256' y='330' font-size='220' font-weight='900' fill='white' "+
+      "text-anchor='middle' font-family='sans-serif'>\u8b6f</text></svg>");
+    var startUrl="."; /* relative: resolves against the hosting page on
+       GitHub Pages; iOS uses the apple-touch-icon + meta tags above */
+    var manifest={
+      name:"即時翻譯對話 Live Talk",short_name:"即時翻譯",
+      description:"聽英文顯示中文、說中文唸出英文的即時翻譯對話工具",
+      lang:"zh-Hant",start_url:startUrl,scope:startUrl,
+      display:"standalone",orientation:"portrait",
+      background_color:"#e9eef5",theme_color:"#0aa6a0",
+      icons:[
+        {src:icon,sizes:"192x192",type:"image/svg+xml",purpose:"any"},
+        {src:icon,sizes:"512x512",type:"image/svg+xml",purpose:"any maskable"}
+      ]
+    };
+    var blob=new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"});
+    var link=$("pwaManifest");
+    if(link)link.href=URL.createObjectURL(blob);
+  }catch(e){}
+}
+function updateInstallHint(){
+  var hint=$("installHint"),btn=$("installBtn"),admin=$("installAdminText");
+  var ua=navigator.userAgent||"";
+  var ios=/iPhone|iPad|iPod/i.test(ua)||
+    (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  var msg;
+  if(isStandaloneApp()){
+    msg="<b>📲 已從主畫面開啟 ✓</b>這種開啟方式的快取較不易被清掉，模型下載一次後就留在手機裡直接使用。";
+    if(btn)btn.classList.remove("on");
+  }else if(deferredInstallPrompt){
+    msg="<b>📲 可加入主畫面：</b>點「加入主畫面」安裝後從圖示開啟，快取較不易被清掉，模型不用重複下載。";
+    if(btn)btn.classList.add("on");
+  }else if(ios){
+    msg="<b>📲 加入主畫面，模型比較不會被清掉：</b>iPhone Safari 點下方「分享」→「加入主畫面」，之後從主畫面圖示開啟。主畫面版儲存與 Safari 分開，第一次從主畫面開精準模式可能要再下載一次，之後直接用。";
+    if(btn)btn.classList.remove("on");
+  }else{
+    msg="<b>📲 加入主畫面，模型比較不會被清掉：</b>Chrome 點右上「⋮」→「安裝應用程式／加入主畫面」，之後從主畫面圖示開啟。";
+    if(btn)btn.classList.remove("on");
+  }
+  if(hint)hint.innerHTML=msg;
+  if(admin)admin.innerHTML=msg.replace(/^<b>[^<]*<\/b>/,"");
+}
+window.addEventListener("beforeinstallprompt",function(e){
+  e.preventDefault();deferredInstallPrompt=e;updateInstallHint();
+});
+window.addEventListener("appinstalled",function(){
+  deferredInstallPrompt=null;updateInstallHint();
+});
+$("installBtn").onclick=function(){
+  if(!deferredInstallPrompt){updateInstallHint();return;}
+  /* BeforeInstallPromptEvent API (shows the browser install sheet) */
+  deferredInstallPrompt["prompt"]();
+  if(deferredInstallPrompt.userChoice)
+    deferredInstallPrompt.userChoice.then(function(){
+      deferredInstallPrompt=null;updateInstallHint();});
+};
+setupPwaManifest();
+updateInstallHint();
 
 /* ---------- phrasebook (also offline fallback) ---------- */
 var PHRASES={
@@ -1086,47 +1282,62 @@ function setModelStatus(msg,pct){
   else{wrap.classList.add("on");$("modelBar").style.width=Math.max(0,Math.min(100,pct))+"%";}
 }
 function modelNote(){
-  setModelStatus("正在檢查手機裡的語音模型…模型只需成功下載一次存進這支手機，之後直接從手機載入、不再重複下載。",null);
+  setModelStatus("正在檢查手機裡的語音模型…完整就背景載入暖機直接使用；第一次才需要下載一次存手機，之後不再重複下載。",null);
   var b=$("preloadBtn");b.disabled=true;b.textContent="檢查模型中…";
 }
 function modelStatusSummary(){
   function part(kind,name){
     var slot=modelSlots[kind];
     if(slot.state==="ready")return name+" ✓已載入（"+MODEL_INFO[kind].label+" · "+slot.backendLabel+"）";
+    if(slot.state==="loading")return name+" 載入中…";
     if(slot.downloadPromise||slot.cacheState==="downloading")return name+" 下載中…";
-    if(slot.cacheState==="complete")return name+" ✓已存手機（可離線辨識）";
+    if(slot.cacheState==="complete")return name+" ✓已存手機";
     if(slot.cacheState==="failed")return name+" 下載失敗（後台可補齊）";
     if(slot.cacheState==="partial"&&slot.cache)
       return name+" 已存 "+slot.cache.presentCount+"/"+slot.cache.files.length+" 檔（缺 "+slot.cache.missing.length+" 檔）";
     if(slot.cacheState==="checking")return name+" 檢查中…";
     return name+" 尚未下載";
   }
-  var bothReady=modelSlots.en.state==="ready"&&modelSlots.zh.state==="ready";
-  var bothCached=modelSlots.en.cacheState==="complete"&&modelSlots.zh.cacheState==="complete";
+  var bothReady=modelsBothReady();
+  var bothCached=modelsBothCached();
   var anyBusy=modelSlots.en.state==="loading"||modelSlots.zh.state==="loading"||
     modelSlots.en.downloadPromise||modelSlots.zh.downloadPromise;
   var checking=modelSlots.en.cacheState==="checking"||modelSlots.zh.cacheState==="checking";
   if(!(modelSlots.en.downloadPromise||modelSlots.zh.downloadPromise)){
-    setModelStatus("語音模型："+part("en","英文")+" · "+part("zh","中文")+
-      (bothCached?"。模型已存這支手機，開啟直接載入、不再下載；辨識在本機，聲音不會上傳。"
-        :"。在「模型後台」可預先下載，只需成功一次；中斷只補缺少檔案。"),
-      bothCached?100:null);
-    if(bothCached)setTimeout(function(){$("modelBarWrap").classList.remove("on");},1200);
+    if(bothReady){
+      setModelStatus("✅ 模型已就緒可直接使用：英文與中文模型都已載入記憶體，不用再下載，直接按大按鈕說話。",100);
+      setTimeout(function(){$("modelBarWrap").classList.remove("on");},1200);
+    }else{
+      setModelStatus("語音模型："+part("en","英文")+" · "+part("zh","中文")+
+        (bothCached?"。模型已完整存這支手機，正在背景載入記憶體暖機，不重新下載；載入完成就可直接使用。"
+          :recogMode==="fast"&&systemRecogAvailable()
+            ?"。快速模式免下載、現在就能直接說；精準模型第一次需下載一次存手機（只補缺檔），之後打開直接用。"
+            :"。第一次需下載一次存手機，之後打開自動載入直接用；中斷只補缺少檔案，不整包重下。"),
+        bothCached?100:null);
+      if(bothCached)setTimeout(function(){$("modelBarWrap").classList.remove("on");},1200);
+    }
   }
   var b=$("preloadBtn");
   b.disabled=bothReady||anyBusy||checking;
   b.textContent=checking?"檢查模型中…":
-    bothReady?"✓ 模型已載入":
-    anyBusy?"⬇ 模型下載／載入中…":
+    bothReady?"✓ 模型已就緒可直接使用":
+    anyBusy?"⏳ 模型下載／載入中…":
     bothCached?"✓ 模型已存手機（點此載入）":
     (modelSlots.en.cacheState==="partial"||modelSlots.zh.cacheState==="partial"||
      modelSlots.en.cacheState==="failed"||modelSlots.zh.cacheState==="failed")
-      ?"⬇ 補齊缺少的模型檔":"⬇ 預先下載模型";
-  if(canRecord&&(bothCached||modelSlots.en.state==="ready"||modelSlots.zh.state==="ready")){
+      ?"⬇ 補齊缺少的模型檔":"⬇ 預先下載模型（只需一次）";
+  if(recogMode==="fast"&&systemRecogAvailable()&&!bothReady){
+    $("supTxt").textContent="快速模式 · 免下載";
+    $("supDot").classList.remove("bad");
+  }else if(bothReady){
+    $("supTxt").textContent="模型已就緒 · 直接使用";
+    $("supDot").classList.remove("bad");
+  }else if(canRecord&&(bothCached||modelSlots.en.state==="ready"||modelSlots.zh.state==="ready")){
     var gpu=modelSlots.en.backendKind==="webgpu"||modelSlots.zh.backendKind==="webgpu"||
       (modelSlots.en.cache&&modelSlots.en.cache.backend==="webgpu");
     $("supTxt").textContent=gpu?"WebGPU 加速 · 本機辨識":"本機錄音轉文字";
   }
+  updateModeUI();
   if(typeof renderModelAdmin==="function")renderModelAdmin();
 }
 function announceModel(msg,pct){
@@ -1189,6 +1400,7 @@ var MODEL_EXPECTED={
   var slot=modelSlots[kind];
   slot.cache=null;slot.cacheState="checking";slot.dl=null;slot.downloadPromise=null;
   slot.lastError="";slot.persistWarning="";slot.verifyNote="";
+  slot.resolvedBackend="";slot.variantNote="";
 });
 var memoryBlobs={}; /* session-only fallback if persistent storage is full */
 function modelRepoFor(kind,backend){return backend==="webgpu"?MODEL_INFO[kind].v3id:MODEL_INFO[kind].id;}
@@ -1408,23 +1620,20 @@ function refreshManifest(repo,changedFile,changedEntry){
 }
 /* Completeness check: file list + sizes + manifest version (+ SHA-256
    recorded for small files). Complete means: load from phone, no download. */
-function checkVariant(kind,backend,keepState){
+function checkVariant(kind,backend,keepState,skipSlot){
   var slot=modelSlots[kind],repo=modelRepoFor(kind,backend),files=modelFilesFor(backend);
   return getManifest(repo).then(function(manifest){
-    var infos=[],chain=Promise.resolve();
-    files.forEach(function(file){
-      chain=chain.then(function(){
-        return storedFileSize(repo,file,manifest).then(function(size){
-          var present=isValidStoredSize(repo,file,size,manifest);
-          return idbGet("partials",repo+"/"+file).then(function(part){
-            infos.push({file:file,expected:expectedSize(repo,file),size:present?size:0,
-              storedSize:size,present:present,
-              partial:(!present&&part&&part.size)?part.size:0});
-          });
+    /* probe every file in parallel: the on-open check must feel instant */
+    return Promise.all(files.map(function(file){
+      return storedFileSize(repo,file,manifest).then(function(size){
+        var present=isValidStoredSize(repo,file,size,manifest);
+        return idbGet("partials",repo+"/"+file).then(function(part){
+          return {file:file,expected:expectedSize(repo,file),size:present?size:0,
+            storedSize:size,present:present,
+            partial:(!present&&part&&part.size)?part.size:0};
         });
       });
-    });
-    return chain.then(function(){
+    })).then(function(infos){
       var missing=infos.filter(function(f){return !f.present;});
       var info={kind:kind,backend:backend,repo:repo,files:infos,missing:missing,
         presentCount:infos.length-missing.length,complete:missing.length===0,
@@ -1432,14 +1641,57 @@ function checkVariant(kind,backend,keepState){
         partialBytes:infos.reduce(function(a,f){return a+f.partial;},0),
         totalExpected:infos.reduce(function(a,f){return a+f.expected;},0),
         manifest:manifest};
-      slot.cache=info;
-      if(!keepState&&slot.cacheState!=="downloading"){
-        slot.cacheState=info.complete?"complete":
-          (info.presentCount>0||info.partialBytes>0)?"partial":"missing";
-        if(info.complete)slot.lastError="";
+      if(!skipSlot){
+        slot.cache=info;
+        if(!keepState&&slot.cacheState!=="downloading"){
+          slot.cacheState=info.complete?"complete":
+            (info.presentCount>0||info.partialBytes>0)?"partial":"missing";
+          if(info.complete)slot.lastError="";
+        }
+        renderModelAdmin();
       }
-      renderModelAdmin();
       return info;
+    });
+  });
+}
+/* Which variant to use for this language. The phone may already hold a
+   complete copy of the OTHER variant (e.g. the quantized files from the
+   Google Drive backend while this device prefers WebGPU fp16, or the
+   reverse). Using the complete copy is what stops the "downloads again
+   every time" loop: a complete variant is never re-downloaded just to
+   switch flavours. When neither is complete, resume whichever variant
+   already has more bytes on the phone; only a fresh phone downloads the
+   preferred variant. */
+function adoptVariantInfo(kind,info,preferred){
+  var slot=modelSlots[kind];
+  slot.cache=info;slot.resolvedBackend=info.backend;
+  if(slot.cacheState!=="downloading"){
+    slot.cacheState=info.complete?"complete":
+      (info.presentCount>0||info.partialBytes>0)?"partial":"missing";
+    if(info.complete)slot.lastError="";
+  }
+  slot.variantNote=(info.complete&&preferred&&info.backend!==preferred)
+    ?"手機裡已有完整"+(info.backend==="webgpu"?" WebGPU fp16":" quantized")+
+     " 版，直接用這一版，不再下載另一版。"
+    :"";
+  renderModelAdmin();
+  return info;
+}
+function resolveVariant(kind){
+  var slot=modelSlots[kind];
+  if(slot.state==="ready"&&slot.cache)return Promise.resolve(slot.cache);
+  return preferredBackend().then(function(preferred){
+    var other=preferred==="webgpu"?"wasm":"webgpu";
+    return Promise.all([
+      checkVariant(kind,preferred,false,true),
+      checkVariant(kind,other,false,true)
+    ]).then(function(r){
+      var prefInfo=r[0],otherInfo=r[1];
+      if(prefInfo.complete)return adoptVariantInfo(kind,prefInfo,preferred);
+      if(otherInfo.complete)return adoptVariantInfo(kind,otherInfo,preferred);
+      var prefBytes=prefInfo.cachedBytes+prefInfo.partialBytes;
+      var otherBytes=otherInfo.cachedBytes+otherInfo.partialBytes;
+      return adoptVariantInfo(kind,otherBytes>prefBytes?otherInfo:prefInfo,preferred);
     });
   });
 }
@@ -1514,7 +1766,7 @@ function configureTransformersEnv(mod){
   mod.env.customCache=modelCustomCache;
 }
 function requestPersistStorage(){
-  if(!navigator.storage)return Promise.resolve(false);
+  if(!navigator.storage){persistState=false;renderPersistStatus();return Promise.resolve(false);}
   var done=function(){return navigator.storage.persisted?
     navigator.storage.persisted().catch(function(){return false;}):Promise.resolve(false);};
   if(navigator.storage.persist)
@@ -1522,22 +1774,47 @@ function requestPersistStorage(){
   return done();
 }
 var storageInfoText="正在檢查手機儲存空間…";
+var persistState=null; /* true = persistent, false = not granted, null = unknown */
+function renderPersistStatus(){
+  var el=$("persistStatus");if(!el)return;
+  if(persistState===true)
+    el.innerHTML="<b>🔒 持久保存已開啟 ✓</b>瀏覽器不會隨意清掉模型，下載一次就留在手機裡。";
+  else if(persistState===false)
+    el.innerHTML="<b>🔓 持久保存未開啟：</b>空間不足時瀏覽器可能清掉快取（清掉後只需補下載一次）。加入主畫面、常用這個頁面，比較容易取得持久保存。";
+  else
+    el.textContent="正在向瀏覽器申請「持久保存」，讓模型不要被自動清掉…";
+}
 function refreshStorageInfo(){
   if(!navigator.storage||!navigator.storage.estimate){
     storageInfoText="此瀏覽器不提供儲存空間資訊；模型仍會嘗試存入 Cache Storage＋IndexedDB。";
-    renderModelAdmin();return Promise.resolve();
+    if(navigator.storage&&navigator.storage.persisted)
+      return navigator.storage.persisted().catch(function(){return false;})
+        .then(function(persisted){
+          persistState=!!persisted;renderPersistStatus();renderModelAdmin();});
+    persistState=false;renderPersistStatus();renderModelAdmin();
+    return Promise.resolve();
   }
   return Promise.all([navigator.storage.estimate().catch(function(){return{};}),
     navigator.storage.persisted?navigator.storage.persisted().catch(function(){return false;}):false])
   .then(function(r){
     var est=r[0]||{},persisted=r[1];
+    persistState=!!persisted;
     storageInfoText="手機儲存：已用 "+fmtMB(est.usage||0)+
       (est.quota?"／可用額度約 "+fmtMB(est.quota):"")+
       " · 持久保存"+(persisted?"已開啟 ✓（瀏覽器不會隨意清掉模型）":
-        "未開啟（空間不足時瀏覽器可能清掉快取，清掉後在後台補下載一次即可）");
+        "未開啟（空間不足時瀏覽器可能清掉快取，清掉後在後台補下載一次即可；加入主畫面較不易被清）");
+    renderPersistStatus();
     renderModelAdmin();
   });
 }
+/* Browsers often grant persistence only after real engagement (or once
+   installed), so ask again on the first tap and before any download. */
+var persistRetryDone=false;
+document.addEventListener("pointerdown",function(){
+  if(persistRetryDone||persistState===true)return;
+  persistRetryDone=true;
+  requestPersistStorage().then(function(){return refreshStorageInfo();});
+},true);
 
 /* ---- downloading: missing files only, resume, source rotation ---- */
 var MODEL_DRIVE_FOLDER_URL="https://drive.google.com/drive/folders/14uKijJMIK7f95S6T3NoJ2-0olsZsuMPq";
@@ -1754,7 +2031,10 @@ function downloadVariant(kind,opts){
   var slot=modelSlots[kind];
   if(slot.downloadPromise)return slot.downloadPromise;
   slot.downloadPromise=(function(){
-    var backendPromise=opts.backend?Promise.resolve(opts.backend):preferredBackend();
+    /* no explicit backend: use whichever variant is already complete on
+       the phone (zero download), else resume the fuller partial copy */
+    var backendPromise=opts.backend?Promise.resolve(opts.backend)
+      :resolveVariant(kind).then(function(info){return info.backend;});
     return backendPromise.then(function(backend){
       return checkVariant(kind,backend).then(function(info){
         if(info.complete){
@@ -1808,7 +2088,8 @@ function downloadVariant(kind,opts){
                   " 個檔案。已下載的部分有保留，按「補齊缺少檔案」只會下缺少的部分。","incomplete");
               slot.cacheState="complete";slot.lastError="";
               announceModel("✓ "+MODEL_INFO[kind].label+" 已完整存入手機，之後直接從手機載入、不再下載。",100);
-              return refreshStorageInfo().then(function(){return finalInfo;});
+              return requestPersistStorage().then(function(){
+                return refreshStorageInfo();}).then(function(){return finalInfo;});
             });
           });
         });
@@ -1856,16 +2137,15 @@ function deleteModelCache(kind){
   return chain.then(function(){
     slot.state="idle";slot.promise=null;slot.warmed=false;slot.lastError="";
     slot.persistWarning="";slot.verifyNote="";
-    return preferredBackend().then(function(backend){
-      return checkVariant(kind,backend);
-    }).then(function(){
+    return resolveVariant(kind).then(function(){
       return refreshStorageInfo();
     }).then(function(){modelStatusSummary();return true;});
   });
 }
 function verifyModel(kind,backend){
   var slot=modelSlots[kind];
-  var backendPromise=backend?Promise.resolve(backend):preferredBackend();
+  var backendPromise=backend?Promise.resolve(backend)
+    :resolveVariant(kind).then(function(info){return info.backend;});
   return backendPromise.then(function(b){
     return checkVariant(kind,b).then(function(info){
       if(!info.complete){
@@ -1918,10 +2198,15 @@ function buildModelAdmin(){
   list.querySelectorAll("button[data-action]").forEach(function(btn){
     btn.onclick=function(){
       var kind=btn.getAttribute("data-kind"),action=btn.getAttribute("data-action");
-      if(action==="download")downloadVariant(kind).catch(function(){});
+      if(action==="download")
+        downloadVariant(kind).then(function(){
+          if(typeof preloadModels==="function")preloadModels([kind]);
+        }).catch(function(){});
       else if(action==="redownload")
         deleteModelCache(kind).then(function(){return downloadVariant(kind);})
-          .catch(function(){});
+          .then(function(){
+            if(typeof preloadModels==="function")preloadModels([kind]);
+          }).catch(function(){});
       else if(action==="delete")deleteModelCache(kind);
     };
   });
@@ -1930,7 +2215,10 @@ function buildModelAdmin(){
     all.disabled=true;
     downloadVariant("en").catch(function(){})
       .then(function(){return downloadVariant("zh").catch(function(){});})
-      .then(function(){renderModelAdmin();modelStatusSummary();});
+      .then(function(){
+        renderModelAdmin();modelStatusSummary();
+        if(typeof preloadModels==="function")preloadModels(["en","zh"]);
+      });
   };
   var adminBtn=$("adminBtn");
   if(adminBtn)adminBtn.onclick=function(){
@@ -1999,6 +2287,7 @@ function renderModelAdmin(){
       status.textContent="○ 尚未下載（約 "+fmtMB(info.totalExpected)+
         "）。建議連 Wi-Fi 先按「預先下載到手機」，只需成功一次。";
     }
+    if(slot.variantNote)status.textContent+=" "+slot.variantNote;
     if(slot.persistWarning)status.textContent+=" ⚠ "+slot.persistWarning;
     if(slot.verifyNote)status.textContent+=" "+slot.verifyNote;
     barWrap.className="mc-bar"+(showBar?" on":"");
@@ -2038,21 +2327,66 @@ function renderModelAdmin(){
   }
 }
 function initModelAdmin(){
-  buildModelAdmin();renderModelAdmin();
+  buildModelAdmin();renderModelAdmin();renderPersistStatus();updateInstallHint();
   requestPersistStorage().then(function(){return refreshStorageInfo();});
-  preferredBackend().then(function(backend){
-    return checkVariant("en",backend).then(function(){
-      return checkVariant("zh",backend);
-    });
-  }).then(function(){modelStatusSummary();}).catch(function(err){modelStatusSummary();showErr(humanModelError(err));});
+  /* On open: check the phone cache first (both variants per language).
+     Complete -> background preload + warm-up, zero downloads.
+     Incomplete -> only the missing files are ever downloaded. */
+  resolveVariant("en").then(function(){
+    return resolveVariant("zh");
+  }).then(function(){
+    var bothCached=modelsBothCached();
+    decideDefaultMode(bothCached);
+    modelStatusSummary();
+    autoPrepareModels(bothCached);
+  }).catch(function(err){
+    decideDefaultMode(false);modelStatusSummary();
+    if(window.console)console.warn("model cache check failed",err);
+  });
+}
+/* Background preparation after the on-open check, without blocking the
+   first tap: fast mode is usable immediately while this runs. */
+function autoPrepareModels(bothCached){
+  var conn=navigator.connection||{};
+  var saveData=!!conn.saveData||/2g/.test(conn.effectiveType||"");
+  var anyPartial=["en","zh"].some(function(kind){
+    var slot=modelSlots[kind];
+    return slot.cacheState!=="complete"&&slot.cache&&
+      (slot.cache.presentCount>0||slot.cache.partialBytes>0);
+  });
+  var completeKinds=["en","zh"].filter(function(kind){
+    return modelSlots[kind].cacheState==="complete";});
+  var start=function(kinds){
+    /* let the page paint and fast mode become tappable first */
+    setTimeout(function(){
+      if(typeof preloadModels==="function")preloadModels(kinds);
+    },350);
+  };
+  if(bothCached){start(["en","zh"]);return;} /* load from phone, no download */
+  if(saveData){
+    if(completeKinds.length)start(completeKinds);
+    return; /* data saver: never auto-download the missing model */
+  }
+  if(recogMode==="precise"&&(recogModeChosen||!systemRecogAvailable())){
+    start(["en","zh"]);return; /* precise chosen / no fast option: fill gaps */
+  }
+  if(anyPartial&&!(recogModeChosen&&recogMode==="fast")){
+    start(["en","zh"]);return; /* resume a download the user already started */
+  }
+  /* fresh phone + fast mode: talk now with zero download; preload only
+     whichever model is already complete, download nothing unasked */
+  if(completeKinds.length)start(completeKinds);
 }
 /* exposed for verification / debugging in the browser console */
 window.LiveTalkModels={
   version:MODEL_MANIFEST_VERSION,
   check:function(kind,backend){
-    return backend?checkVariant(kind,backend):
-      preferredBackend().then(function(b){return checkVariant(kind,b);});
+    return backend?checkVariant(kind,backend):resolveVariant(kind);
   },
+  preload:function(kinds){return preloadModels(kinds||["en","zh"]);},
+  mode:function(){return recogMode;},
+  setMode:function(mode){setRecogMode(mode,{user:true});return recogMode;},
+  ready:function(){return modelsBothReady();},
   download:function(kind,opts){return downloadVariant(kind,opts||{});},
   remove:function(kind){return deleteModelCache(kind);},
   verify:function(kind,backend){return verifyModel(kind,backend);},
@@ -2115,7 +2449,8 @@ function loadPipeline(kind,backend){
 }
 function loadMain(kind){
   var slot=modelSlots[kind];
-  return preferredBackend().then(function(backend){
+  return resolveVariant(kind).then(function(info){
+    var backend=info.backend;
     /* model admin first: complete on the phone -> zero downloads;
        incomplete -> download only the missing files, with resume,
        source rotation and visible progress, then load from the phone */
@@ -2128,7 +2463,7 @@ function loadMain(kind){
       if(backend==="webgpu"&&!forceWasm&&!(err&&err.noFallback)){
         /* WebGPU pipeline (or its fp16 files) failed: same precise model
            on WASM. The q8 files go through the same admin download. */
-        setForceWasm();
+        setForceWasm();slot.resolvedBackend="wasm";
         announceModel("WebGPU 版載入失敗，改用 WASM 版同模型（"+
           MODEL_INFO[kind].label+"，約 "+MODEL_INFO[kind].mb+"MB）…",0);
         return downloadVariant(kind,{backend:"wasm"}).then(function(){
@@ -2153,7 +2488,9 @@ function ensureTranscriber(mode){
   var kind=modelKindFor(mode),slot=modelSlots[kind];
   if(slot.promise)return slot.promise;
   slot.state="loading";
-  announceModel("⏳ 準備語音模型（"+MODEL_INFO[kind].label+"：先檢查手機快取，完整就直接載入，缺檔才補下載；載入完成才開始辨識）…",0);
+  announceModel(slot.cacheState==="complete"
+    ?"⏳ 背景載入"+MODEL_INFO[kind].label+"（已存手機，從快取載入、不重新下載）…"
+    :"⏳ 準備語音模型（"+MODEL_INFO[kind].label+"：先檢查手機快取，完整就直接載入，缺檔才補下載；載入完成才開始辨識）…",0);
   modelStatusSummary();
   slot.promise=loadMain(kind).then(function(bundle){
     slot.state="ready";
@@ -2179,15 +2516,45 @@ function warmUp(bundle,mode){
     .then(function(){warmupPromise=null;});
   return warmupPromise;
 }
+/* Load models into memory and warm them up, English first (the flow
+   starts by listening). Complete models load from the phone with zero
+   downloads; incomplete ones fetch only their missing files. Failures
+   never block fast mode. */
+var preloadPromise=null;
+function preloadModels(kinds){
+  if(preloadPromise)
+    return preloadPromise.then(function(){return preloadModels(kinds);});
+  var list=(kinds||["en","zh"]).slice();
+  /* very low-memory devices: keep only English resident; Chinese still
+     loads from the phone cache on tap, with no download */
+  if(list.length>1&&navigator.deviceMemory&&navigator.deviceMemory<=2)
+    list=["en"];
+  var failed=[];
+  var chain=Promise.resolve();
+  list.forEach(function(kind){
+    chain=chain.then(function(){
+      var mode=kind==="en"?"him":"me";
+      return ensureTranscriber(mode).then(function(bundle){
+        return warmUp(bundle,mode);
+      }).catch(function(err){
+        failed.push(kind);
+        if(window.console)console.warn("background preload failed",kind,err);
+      });
+    });
+  });
+  preloadPromise=chain.then(function(){
+    preloadPromise=null;
+    modelStatusSummary();
+    if(failed.length&&systemRecogAvailable()&&!modelsBothReady())
+      setModelStatus("精準模型還沒準備好（"+
+        failed.map(function(k){return MODEL_INFO[k].label;}).join("、")+
+        " 載入／下載未完成，已下載的部分有保留）。現在可先用上方「⚡ 免下載快速模式」直接說；連 Wi-Fi 後按「補齊缺少的模型檔」只下缺檔。",null);
+  });
+  return preloadPromise;
+}
 $("preloadBtn").onclick=function(){
-  /* English first (the flow starts by listening), then Chinese */
-  ensureTranscriber("him").then(function(bundle){
-    return warmUp(bundle,"him");
-  }).then(function(){
-    return ensureTranscriber("me");
-  }).then(function(bundle){
-    return warmUp(bundle,"me");
-  }).then(function(){modelStatusSummary();}).catch(function(){modelStatusSummary();});
+  /* asking for the model is choosing precise mode */
+  setRecogMode("precise",{user:true});
 };
 modelNote();
 
@@ -2205,7 +2572,8 @@ function startRecog(mode){
   if(session){stopListening();return;}
   clearErr();closeDrawer();
   if("speechSynthesis" in window)speechSynthesis.cancel();
-  if(canRecord)startRecording(mode);
+  if(recogMode==="fast"&&systemRecogAvailable())startSR(mode);
+  else if(canRecord)startRecording(mode);
   else startSR(mode);
 }
 function startRecording(mode){
@@ -2736,6 +3104,7 @@ updateSendBtn();
 if(canRecord){$("supTxt").textContent="本機錄音轉文字";}
 else if(SR){$("supTxt").textContent="系統語音辨識";}
 else{$("supTxt").textContent="用鍵盤麥克風輸入";$("supDot").classList.add("bad");}
+updateModeUI();
 
 function setMicUI(){
   var me=$("micMe"),him=$("micHim");
@@ -2749,8 +3118,9 @@ function setMicUI(){
   him.querySelector(".ic").textContent=busy?"⏳":(himRec?"⏹️":"👂");
   me.querySelector(".t").textContent=busy?"辨識中…":(meRec?"說完了，停止":($("autoDetect").checked?"開始說話":"我說中文"));
   him.querySelector(".t").textContent=busy?"辨識中…":(himRec?"他說完了，停止":"聽他說英文");
-  me.querySelector(".s").textContent=busy?"文字馬上進下方框框":(meRec?"● 錄音中…說完再按一次":($("autoDetect").checked?"說中文或英文，自動判斷":"錄音 → 文字進框核對"));
-  him.querySelector(".s").textContent=busy?"辨識完顯示中文翻譯":(himRec?"● 錄音中…他說完再按一次":"錄音 → 中文翻譯顯示");
+  var fastMode=(typeof recogMode!=="undefined"&&recogMode==="fast"&&systemRecogAvailable());
+  me.querySelector(".s").textContent=busy?"文字馬上進下方框框":(meRec?(fastMode?"● 系統辨識中…說完再按一次":"● 錄音中…說完再按一次"):($("autoDetect").checked?"說中文或英文，自動判斷":fastMode?"系統辨識 · 免下載":"錄音 → 文字進框核對"));
+  him.querySelector(".s").textContent=busy?"辨識完顯示中文翻譯":(himRec?(fastMode?"● 系統辨識中…他說完再按一次":"● 錄音中…他說完再按一次"):fastMode?"系統辨識 · 免下載":"錄音 → 中文翻譯顯示");
   wave.classList.toggle("on",!!recording&&!busy);
   wave.classList.toggle("him",himRec);
   $("checkPanel").classList.toggle("recording",recording==="me"||recording==="auto");
