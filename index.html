@@ -458,6 +458,15 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
 .install-note{font-size:13px;color:var(--sub);line-height:1.75;margin:11px 0 0;
   background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .install-note b{color:var(--ink)}
+/* ---- live reply suggestions: analysis line + speak / edit actions ---- */
+#sugDesc{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.6}
+#sugDesc b{color:var(--him2)}
+.sug{display:flex;flex-direction:column}
+.sug .acts{display:flex;gap:7px;margin-top:10px}
+.sug .acts button{flex:1;padding:9px 6px;border-radius:11px;font-size:13px;font-weight:900;min-height:40px}
+.sug .acts .say-btn{background:linear-gradient(135deg,#ffa03d,var(--him2));color:#fff;
+  box-shadow:0 5px 14px rgba(244,63,110,.28)}
+.sug .acts .fill-btn{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
 @media(max-width:560px){
   .mode-row{padding:9px 11px;gap:8px;border-radius:17px}
   .mode-seg{flex:1 1 100%}
@@ -552,9 +561,11 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
     </div>
   </section>
 
-  <!-- suggestions: 1-2 replies, tap to speak English -->
+  <!-- suggestions: generated live from what he just said (intent + entities) -->
   <section class="panel" id="sugPanel">
-    <h2>💬 建議這樣回 <span style="font-weight:600;color:var(--sub);font-size:12.5px">點一下直接唸英文</span></h2>
+    <h2>💬 建議這樣回 <span style="font-weight:600;color:var(--sub);font-size:12.5px">依他剛說的英文即時產生</span>
+      <button class="tool" id="sugRefresh" type="button" style="margin-left:auto;padding:6px 12px;font-size:12.5px">↻ 換一批</button>
+    </h2>
     <p class="desc" id="sugDesc"></p>
     <div class="sugs" id="sugs"></div>
   </section>
@@ -571,7 +582,7 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
   <!-- model admin: download once into this phone, then load from cache -->
   <section class="panel" id="modelAdminPanel">
     <h2>🗄️ 模型後台 <span style="font-weight:600;color:var(--sub);font-size:12.5px">下載一次，之後不再重下載</span></h2>
-    <p class="admin-note"><b>打開直接用的做法：</b>精準模式的模型只需<b>第一次下載一次</b>存進這支手機（Cache Storage＋IndexedDB 雙層保存），之後每次開啟會自動檢查：<b>完整就背景載入記憶體暖機、顯示「模型已就緒可直接使用」，不再下載</b>；不完整只補缺少的檔案（已下好的不重下）。手機裡只要有一版完整（WASM quantized 版或 WebGPU fp16 版）就直接用那一版，不會為了換版再下載另一版。quantized 版放在你的 <b>Google 雲端後台</b>（<a href="https://drive.google.com/drive/folders/14uKijJMIK7f95S6T3NoJ2-0olsZsuMPq" target="_blank" rel="noopener">開啟「即時翻譯-語言模型後台」資料夾</a>）；WebGPU fp16 版不在雲端後台、從 Hugging Face 下載，失敗會改用雲端後台的 quantized 版。<b>限制要先說清楚：</b>瀏覽器無法把模型預先裝進手機，所以精準模式第一次仍要下載一次；換手機、換瀏覽器、清除瀏覽器資料或快取被系統清掉時，才需要再下載一次。完全不想等下載時，用上方「⚡ 免下載快速模式」（Safari／Chrome 系統辨識，打開就能說）。運算仍在手機上進行，雲端／網站只負責放檔案、不會讓運算變快。翻譯服務仍需要網路，情境快捷句免網路。</p>
+    <p class="admin-note"><b>防跳出設計：</b>同一時間只載入一個模型（聽英文載 base.en、說中文才釋放換 base），iPhone 優先用較省記憶體的 quantized 版，辨識逾時會自動重置；對話進度會即時保存，頁面被系統回收或重新整理後自動還原，不用重來。<b>打開直接用的做法：</b>精準模式的模型只需<b>第一次下載一次</b>存進這支手機（Cache Storage＋IndexedDB 雙層保存），之後每次開啟會自動檢查：<b>完整就背景載入記憶體暖機、顯示「模型已就緒可直接使用」，不再下載</b>；不完整只補缺少的檔案（已下好的不重下）。手機裡只要有一版完整（WASM quantized 版或 WebGPU fp16 版）就直接用那一版，不會為了換版再下載另一版。quantized 版放在你的 <b>Google 雲端後台</b>（<a href="https://drive.google.com/drive/folders/14uKijJMIK7f95S6T3NoJ2-0olsZsuMPq" target="_blank" rel="noopener">開啟「即時翻譯-語言模型後台」資料夾</a>）；WebGPU fp16 版不在雲端後台、從 Hugging Face 下載，失敗會改用雲端後台的 quantized 版。<b>限制要先說清楚：</b>瀏覽器無法把模型預先裝進手機，所以精準模式第一次仍要下載一次；換手機、換瀏覽器、清除瀏覽器資料或快取被系統清掉時，才需要再下載一次。完全不想等下載時，用上方「⚡ 免下載快速模式」（Safari／Chrome 系統辨識，打開就能說）。運算仍在手機上進行，雲端／網站只負責放檔案、不會讓運算變快。翻譯服務仍需要網路，情境快捷句免網路。</p>
     <div class="admin-storage" id="adminStorage">正在檢查手機儲存空間…</div>
     <div id="modelAdminList"></div>
     <button class="admin-all" id="adminDownloadAll" type="button">⬇ 一鍵下載／補齊兩個模型（建議 Wi-Fi）</button>
@@ -618,7 +629,7 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
     <div class="hist" id="hist" style="margin-top:12px"><div class="empty">還沒有對話，先按「聽他說英文」聽一句吧。</div></div>
   </section>
 
-  <p class="note">使用提示：打開就能用有兩條路——「⚡ 免下載快速模式」用 Safari／Chrome 系統辨識、不需下載模型（聲音可能送到 Apple／Google 辨識）；「🎯 精準模式」用 Whisper 本機辨識、聲音不上傳，但第一次仍需把模型下載一次存進手機，之後開啟自動檢查快取、完整就背景載入暖機直接使用，不再重複下載；只有換手機／換瀏覽器／清除瀏覽器資料／快取被清掉（或第一次改從主畫面圖示開啟）才需要再下載一次。錄音需要麥克風權限。聽英文用英文專用模型 Whisper base.en（強制英文辨識）、說中文用 Whisper base；精準模式辨識一律等精準模型載入完成才開始，不用弱模型代替，也不再先顯示草稿；快速模式則是使用者自己選的系統辨識。錄音已關閉降噪、回音消除與自動增益，避免手機把子音吃掉；支援 WebGPU 的裝置會自動用 GPU 加速。語音模型在「模型後台」管理（各約 79MB、WebGPU 版各約 149MB）：只需成功下載一次存進手機（Cache Storage＋IndexedDB），之後開啟先檢查檔案清單與大小（兩種版本任一版完整就用那一版），完整就背景載入記憶體暖機、不再下載；中斷只補缺少的檔案，失敗自動換鏡像重試。頁面會申請持久保存並可加入主畫面，讓快取較不易被清掉。模型仍載入失敗時會改用系統語音辨識、鍵盤聽寫。辨識不準時可按「重聽原音」確認收音、「沒聽準，重錄英文」重錄，或「修正英文」改字再翻譯。聲音太小會影響準確度，請對方靠近手機、說完整一句再停止。iPhone 請用 Safari 開啟並允許麥克風；若在 App 內建瀏覽器打不開麥克風，請改用 Safari／Chrome 開啟。翻譯經公開翻譯服務即時處理，請勿唸出密碼等敏感資訊。</p>
+  <p class="note">使用提示：若頁面被手機回收或重新整理，對方英文、翻譯、建議回覆與核對框中文會自動還原，不用重來；同一時間只載入一個語音模型防記憶體不足跳出。打開就能用有兩條路——「⚡ 免下載快速模式」用 Safari／Chrome 系統辨識、不需下載模型（聲音可能送到 Apple／Google 辨識）；「🎯 精準模式」用 Whisper 本機辨識、聲音不上傳，但第一次仍需把模型下載一次存進手機，之後開啟自動檢查快取、完整就背景載入暖機直接使用，不再重複下載；只有換手機／換瀏覽器／清除瀏覽器資料／快取被清掉（或第一次改從主畫面圖示開啟）才需要再下載一次。錄音需要麥克風權限。聽英文用英文專用模型 Whisper base.en（強制英文辨識）、說中文用 Whisper base；精準模式辨識一律等精準模型載入完成才開始，不用弱模型代替，也不再先顯示草稿；快速模式則是使用者自己選的系統辨識。錄音已關閉降噪、回音消除與自動增益，避免手機把子音吃掉；支援 WebGPU 的裝置會自動用 GPU 加速。語音模型在「模型後台」管理（各約 79MB、WebGPU 版各約 149MB）：只需成功下載一次存進手機（Cache Storage＋IndexedDB），之後開啟先檢查檔案清單與大小（兩種版本任一版完整就用那一版），完整就背景載入記憶體暖機、不再下載；中斷只補缺少的檔案，失敗自動換鏡像重試。頁面會申請持久保存並可加入主畫面，讓快取較不易被清掉。模型仍載入失敗時會改用系統語音辨識、鍵盤聽寫。辨識不準時可按「重聽原音」確認收音、「沒聽準，重錄英文」重錄，或「修正英文」改字再翻譯。聲音太小會影響準確度，請對方靠近手機、說完整一句再停止。iPhone 請用 Safari 開啟並允許麥克風；若在 App 內建瀏覽器打不開麥克風，請改用 Safari／Chrome 開啟。翻譯經公開翻譯服務即時處理，請勿唸出密碼等敏感資訊。</p>
     </div>
   </aside>
 </div>
@@ -652,6 +663,7 @@ function updateSendBtn(){
   var rec=(typeof recording!=="undefined"&&(recording==="me"||recording==="auto"));
   btn.disabled=!has;
   btn.textContent=has?"✓ 確認，唸出英文 🔊":(rec?"● 錄音中…說完再按一次停止":"✓ 確認，唸出英文（先錄中文）");
+  if(typeof saveState==="function")saveState();
 }
 zhInput.addEventListener("input",updateSendBtn);
 function showStageTools(on){$("stageTools").classList.toggle("on",!!on);}
@@ -683,8 +695,10 @@ try{var savedMode=localStorage.getItem("liveTalkRecogMode");
   if(savedMode==="fast"||savedMode==="precise"){recogMode=savedMode;recogModeChosen=true;}}catch(e){}
 function systemRecogAvailable(){return typeof SR!=="undefined"&&!!SR;}
 function modelsBothReady(){
-  return typeof modelSlots!=="undefined"&&
-    modelSlots.en.state==="ready"&&modelSlots.zh.state==="ready";}
+  /* single-resident design: "ready" = both models are on the phone and
+     whichever side is tapped loads (releasing the other). Keeping both
+     pipelines in memory at once got the page killed on phones. */
+  return modelsBothCached();}
 function modelsBothCached(){
   return typeof modelSlots!=="undefined"&&
     modelSlots.en.cacheState==="complete"&&modelSlots.zh.cacheState==="complete";}
@@ -701,7 +715,7 @@ function updateModeUI(){
   if(recogMode==="fast"){
     st.innerHTML="<b>⚡ 免下載快速模式：打開就能直接說。</b>用 Safari／Chrome 系統辨識，不用下載模型；聲音可能送到 Apple／Google 辨識，準確度依裝置與網路。要本機辨識、聲音不上傳，切右邊精準模式。";
   }else if(modelsBothReady()){
-    st.innerHTML="<b>🎯 精準模式：模型已就緒可直接使用。</b>Whisper 已載入記憶體、本機辨識，聲音不上傳，不用再下載。";
+    st.innerHTML="<b>🎯 精準模式：模型已存手機可直接使用。</b>本機辨識、聲音不上傳，不用再下載；一次只載入一個模型（防手機記憶體不足跳出），切換邊會自動釋放再載入。";
   }else if(modelsBothCached()){
     st.innerHTML="<b>🎯 精準模式：模型已存這支手機，背景載入中…</b>載入完成就能直接說，不重新下載。等不及可先切快速模式。";
   }else if(!srOk){
@@ -720,6 +734,7 @@ function setRecogMode(mode,opts){
     try{localStorage.setItem("liveTalkRecogMode",mode);}catch(e){}
   }
   updateModeUI();
+  if(typeof saveState==="function")saveState();
   /* choosing precise is the opt-in to fetch any missing model files now
      (background, missing files only) so the first tap is not the wait */
   if(mode==="precise"&&opts.user&&typeof preloadModels==="function")
@@ -1028,6 +1043,12 @@ function setStage(who,orig,big,isLat,mode){
   setStageMode(mode);
   stageWho.textContent=who;stageOrig.textContent=orig||"";
   stageBig.textContent=big;stageBig.classList.toggle("lat",!!isLat);
+  /* remember the last stable stage so a reload / system kill restores
+     the conversation instead of starting over (skip transient states) */
+  if(big&&!/錄音中|辨識中|聆聽中|正在開啟|翻譯中/.test(who||"")){
+    lastStableStage={who:who,orig:orig||"",big:big,isLat:!!isLat,mode:mode||""};
+    if(typeof saveState==="function")saveState();
+  }
 }
 function addHistory(side,orig,tr){
   chatLog.push({side:side,orig:orig,tr:tr});
@@ -1039,6 +1060,7 @@ function addHistory(side,orig,tr){
   btns[0].onclick=function(){speak(tr,side==="me"?"en-US":"zh-TW");};
   btns[1].onclick=function(){copyText(tr,btns[1]);};
   histEl.appendChild(d);
+  if(typeof saveState==="function")saveState();
   if($("drawer").classList.contains("open"))d.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 function copyText(t,btn){
@@ -1116,6 +1138,11 @@ function handleEnglish(en){
   /* suggestions depend only on the English, so show them while the
      translation request is still in flight */
   renderSuggestions(en);
+  /* provisional stable stage: if the page is killed mid-translation,
+     the restore still shows his English instead of the start hint */
+  lastStableStage={who:"第 2 步 · 他說的英文",orig:en,
+    big:"（翻譯尚未完成，可按「修正英文」再翻譯一次）",isLat:false,mode:"him"};
+  saveStateNow();
   busyStage("第 2 步 · 他說的英文 → 中文",en,"him");
   translate(en,"en","zh-TW").then(function(zh){
     clearErr();setStage("第 2 步 · 中文翻譯（接著按「我說中文」回覆）",en,zh,false,"him");
@@ -1140,46 +1167,465 @@ $("textBtn").onclick=function(){
 };
 $("textInput").addEventListener("keydown",function(e){if(e.key==="Enter")$("textBtn").click();});
 
-/* ---------- suggestions engine ---------- */
-var RULES=[
-[/how are you|how's it going|how is it going/i,"對方在問你好不好，挑一句回他：",[["我很好，謝謝！你呢？","I'm doing great, thanks! How about you?"],["還不錯，謝謝關心","Pretty good, thanks for asking."],["有點累，但還可以","A little tired, but I'm okay."],["很好！很高興見到你","Great! It's nice to see you."]]],
-[/where are you from|where do you come from/i,"對方問你來自哪裡：",[["我來自台灣","I'm from Taiwan."],["我住在高雄，台灣南部","I live in Kaohsiung, in southern Taiwan."],["我來這裡旅行","I'm traveling here."],["我來出差的","I'm here on a business trip."]]],
-[/what('s| is) your name|your name/i,"對方問你的名字：",[["我叫林，很高興認識你","My name is Lin. Nice to meet you."],["你可以叫我林老師","You can call me Mr. Lin."],["你的名字呢？","What's your name?"],["很高興認識你","It's a pleasure to meet you."]]],
-[/how much|price|cost/i,"對方在談價格：",[["好的，我買了","Okay, I'll take it."],["太貴了，可以便宜一點嗎？","That's too expensive. Can you lower the price?"],["可以刷卡嗎？","Can I pay by credit card?"],["我再想一下，謝謝","Let me think about it, thank you."]]],
-[/thank|thanks/i,"對方在向你道謝：",[["不客氣","You're welcome."],["沒問題，很樂意幫忙","No problem, happy to help."],["不用謝，應該的","Don't mention it."],["也謝謝你","Thank you too."]]],
-[/sorry|apolog/i,"對方在道歉：",[["沒關係，不用在意","It's okay, don't worry about it."],["沒事的","No problem at all."],["謝謝你告訴我","Thanks for letting me know."],["我們繼續吧","Let's move on."]]],
-[/can i help|need help|help you/i,"對方問你需不需要幫忙：",[["是的，我需要幫忙","Yes, I need some help."],["不用了，謝謝，我只是看看","No thanks, I'm just looking."],["請問廁所在哪裡？","Could you tell me where the restroom is?"],["我要找這個，請幫我","I'm looking for this. Could you help me?"]]],
-[/order|menu|eat|drink|coffee|food|hungry/i,"跟點餐有關，挑一句回：",[["我要一杯咖啡，謝謝","A cup of coffee, please."],["你有什麼推薦的嗎？","What do you recommend?"],["不要辣，謝謝","Not spicy, please."],["買單，謝謝","The check, please."]]],
-[/where|direction|go to|get to|station|airport/i,"跟方向／地點有關：",[["我不太確定，可以看地圖嗎？","I'm not sure. Can we check the map?"],["走路大概十分鐘","It's about a ten-minute walk."],["我帶你去","Let me take you there."],["在前面右轉就到了","Turn right ahead and you'll be there."]]],
-[/when|what time|schedule/i,"對方在問時間：",[["明天早上可以嗎？","Is tomorrow morning okay?"],["下午三點見","See you at three in the afternoon."],["我都可以，配合你","Any time works for me."],["我需要確認一下再回覆你","Let me check and get back to you."]]],
-[/do you|can you|could you|would you|are you|is it/i,"對方在問你是否／可不可以：",[["好的，沒問題","Yes, no problem."],["抱歉，我沒辦法","Sorry, I can't."],["讓我想一下","Let me think about it."],["可以再說一次嗎？我沒聽清楚","Could you say that again? I didn't catch it."]]],
-[/goodbye|see you|bye/i,"對方在道別：",[["再見，保重！","Goodbye, take care!"],["很高興認識你，下次見","Nice meeting you. See you next time."],["祝你有美好的一天","Have a great day!"],["保持聯絡！","Let's keep in touch!"]]],
-[/nice to meet|pleasure/i,"對方說很高興認識你：",[["我也很高興認識你","Nice to meet you too."],["我來自台灣，在大學教書","I'm from Taiwan. I teach at a university."],["希望以後還有機會見面","I hope we can meet again."],["謝謝你的熱情接待","Thank you for your warm welcome."]]],
-[/weather|rain|hot|cold|sunny/i,"對方在聊天氣：",[["今天天氣真好","The weather is really nice today."],["台灣現在很熱","It's very hot in Taiwan right now."],["希望明天不要下雨","I hope it doesn't rain tomorrow."],["記得帶傘","Don't forget your umbrella."]]],
-[/job|work|teach|professor|do for a living/i,"對方問你的工作：",[["我是大學老師，教互動設計","I'm a university professor. I teach interactive design."],["我在高雄科技大學任教","I teach at National Kaohsiung University of Science and Technology."],["我做跨領域互動設計教學","I work in cross-domain interactive design education."],["你的工作是什麼呢？","What do you do for work?"]]],
-[/hello|hi\b|good morning|good afternoon|good evening/i,"對方在跟你打招呼：",[["你好！很高興見到你","Hello! Nice to see you."],["早安！今天過得如何？","Good morning! How is your day going?"],["你好，我來自台灣","Hi, I'm from Taiwan."],["不好意思，我英文不太好","Sorry, my English is not very good."]]]
-];
-var DEFAULT_SUG=["聽懂了就挑一句回，或按「我說中文」自己說：",[["好的，沒問題","Okay, no problem."],["可以再說一次嗎？說慢一點","Could you say that again, more slowly?"]]];
-var STARTER_SUG=["還沒聽到對方說話，也可以先這樣打招呼：",[["你好，很高興見到你","Hello, nice to meet you."],["不好意思，我英文不太好，請說慢一點","Sorry, my English is not very good. Please speak slowly."]]];
+/* ---------- live reply suggestions ----------
+   Generated from what he JUST said, not a fixed phrase bank: the English
+   is analysed for intent (invitation / directions / price / time /
+   introduction / question type ...) and key entities (time, place,
+   price, name, origin, food), and the replies embed those entities in
+   both Chinese and English. Tap 🔊 to speak the English, or ✎ to put
+   the Chinese into the check box and edit it first. The English shown
+   instantly comes from the template; it is then refined through the
+   same free translation API used elsewhere (kept only if it preserves
+   the numbers / names), with the template as offline fallback.
+   With nothing heard yet, clearly-labelled generic starters are shown. */
+var NUM_WORDS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,
+  eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,
+  eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,
+  eighty:80,ninety:90,hundred:100,thousand:1000};
+var PLACE_ZH={"train station":"火車站","station":"車站","airport":"機場","hotel":"飯店",
+  "restaurant":"餐廳","museum":"博物館","university":"大學","hospital":"醫院","bank":"銀行",
+  "restroom":"廁所","bathroom":"廁所","toilet":"廁所","market":"市場","night market":"夜市",
+  "park":"公園","beach":"海邊","bus stop":"公車站","subway":"捷運站","metro":"捷運站",
+  "temple":"廟","school":"學校","library":"圖書館","pharmacy":"藥局","post office":"郵局",
+  "convenience store":"便利商店","cafe":"咖啡廳","coffee shop":"咖啡廳","harbor":"港口",
+  "port":"港口","bridge":"橋","downtown":"市中心","city center":"市中心","entrance":"入口",
+  "exit":"出口","ticket office":"售票處","parking lot":"停車場"};
+var FOOD_ZH={dinner:"晚餐",lunch:"午餐",breakfast:"早餐",coffee:"咖啡",tea:"茶",
+  beer:"啤酒",drink:"飲料",meal:"一餐",brunch:"早午餐",dessert:"甜點"};
+var DAY_ZH={monday:"週一",tuesday:"週二",wednesday:"週三",thursday:"週四",
+  friday:"週五",saturday:"週六",sunday:"週日"};
+function cap1(s){return s?s.charAt(0).toUpperCase()+s.slice(1):s;}
+function extractEntities(en){
+  var t=" "+en.trim()+" ",low=t.toLowerCase(),e={};
+  /* name: "my name is Sarah" / "I'm Sarah" / "this is Sarah" */
+  var m=en.match(/[Mm]y name is ([A-Z][a-z]+(?: [A-Z][a-z]+)?)/)||
+        en.match(/\b(?:I'm|I am|[Tt]his is) ([A-Z][a-z]{1,20})\b/);
+  if(m&&!/^(from|here|going|looking|trying|just|so|very|really|fine|good|okay|sorry|happy|glad|a|an|the)$/i.test(m[1]))
+    e.name=m[1];
+  /* origin: "from Canada / from New York" */
+  m=en.match(/\bfrom ([A-Z][a-z]+(?: [A-Z][a-z]+)?)/);
+  if(m&&/(i'm|i am|my name|come from|originally|nice to meet)/.test(low))e.origin=m[1];
+  /* price: $50 / 50 dollars / fifty dollars / NT$300 */
+  m=low.match(/(nt\$|us\$|\$)\s?(\d[\d,]*(?:\.\d+)?)/)||
+    low.match(/(\d[\d,]*(?:\.\d+)?)\s*(dollars?|usd|nt dollars?|taiwan dollars?)/);
+  if(m){e.priceNum=m[2]||m[1];e.priceZh=(/nt/.test(m[0])?"新台幣":"")+
+    String(e.priceNum).replace(/\.0+$/,"")+"元";e.priceEn="$"+e.priceNum;}
+  if(!e.priceNum){
+    m=low.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\s+dollars?\b/);
+    if(m){e.priceNum=String(NUM_WORDS[m[1]]);e.priceZh=e.priceNum+"元";e.priceEn="$"+e.priceNum;}
+  }
+  /* time: day part + clock, e.g. "tonight at 7", "tomorrow at 3 pm" */
+  var day=null,dayZh="";
+  var dm=low.match(/\b(tonight|tomorrow morning|tomorrow afternoon|tomorrow evening|tomorrow night|tomorrow|today|this morning|this afternoon|this evening|this weekend|next week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
+  if(dm){day=dm[1];
+    dayZh={tonight:"今晚",tomorrow:"明天","tomorrow morning":"明天早上",
+      "tomorrow afternoon":"明天下午","tomorrow evening":"明天晚上",
+      "tomorrow night":"明天晚上",today:"今天","this morning":"今天早上",
+      "this afternoon":"今天下午","this evening":"今天晚上",
+      "this weekend":"這週末","next week":"下週"}[day]||DAY_ZH[day]||day;}
+  var clock=null,clockZh="";
+  var cm=low.match(/\bat (\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/)||
+         low.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/);
+  if(cm){
+    var h=parseInt(cm[1],10),min=cm[2]||"",ap=cm[3]||"";
+    clock=(ap?h+(min?":"+min:"")+" "+ap.toUpperCase():h+(min?":"+min:""));
+    var apZh=ap==="pm"?(h===12?"中午":h<=5?"下午":"晚上"):ap==="am"?(h<6?"凌晨":"早上"):"";
+    clockZh=apZh+h+"點"+(min&&min!=="00"?min+"分":"");
+  }
+  if(day||clock){
+    e.timeEn=[day,clock?("at "+clock):""].filter(Boolean).join(" ");
+    e.timeZh=dayZh+clockZh;
+  }
+  /* destination / place */
+  m=low.match(/(?:get to|go to|going to|where is|where's|find|near|visit)\s+(?:the\s+|a\s+)?([a-z][a-z' -]{1,38}?)(?:\?|\.|,| from\b| please\b| tomorrow\b| tonight\b|$)/);
+  if(m){
+    var place=m[1].trim().replace(/\s+/g," ");
+    if(place&&!/^(it|there|here|you|we|i|he|she|they|this|that)$/.test(place)){
+      e.placeEn=place;e.placeZh=PLACE_ZH[place]||place;
+    }
+  }
+  if(!e.placeEn){
+    for(var k in PLACE_ZH){
+      if(new RegExp("\\b"+k+"\\b").test(low)){e.placeEn=k;e.placeZh=PLACE_ZH[k];break;}
+    }
+  }
+  /* food / drink being talked about */
+  m=low.match(/\b(dinner|lunch|breakfast|brunch|coffee|tea|beer|drink|meal|dessert)\b/);
+  if(m){e.foodEn=m[1];e.foodZh=FOOD_ZH[m[1]];}
+  /* topic for open-ended statements: "about X" or a capitalised noun */
+  m=en.match(/\babout ([A-Za-z][A-Za-z' -]{1,30}?)(?:\.|\?|,|$)/);
+  if(m)e.topic=m[1].trim();
+  return e;
+}
+function analyzeEnglish(en){
+  var low=" "+en.toLowerCase().trim()+" ",e=extractEntities(en);
+  var R=function(zh,en2){return{zh:zh,en:en2};};
+  var found=[];
+  if(e.name)found.push("名字 "+e.name);
+  if(e.origin)found.push("來自 "+e.origin);
+  if(e.timeZh)found.push("時間 "+e.timeZh);
+  if(e.placeZh)found.push("地點 "+e.placeZh);
+  if(e.priceZh)found.push("價格 "+e.priceZh);
+  if(e.foodZh)found.push(e.foodZh);
+  function done(intent,label,replies){
+    return{intent:intent,label:label,entities:e,found:found,replies:replies};
+  }
+  /* --- introduction: he told us his name / where he is from --- */
+  if(e.name||/nice to meet you|pleasure to meet/.test(low)){
+    var hi=e.name?("很高興認識你，"+e.name+"！"):"很高興認識你！";
+    var hiEn=e.name?("Nice to meet you, "+e.name+"!"):"Nice to meet you!";
+    return done("intro","自我介紹",[
+      R(hi+"我叫林，來自台灣。",hiEn+" My name is Lin, and I'm from Taiwan."),
+      R(e.origin?("原來你來自"+e.origin+"，歡迎來台灣！我叫林，在大學教互動設計。")
+                 :"歡迎！我叫林，在大學教互動設計，你呢？",
+        e.origin?("You're from "+e.origin+" — welcome to Taiwan! I'm Lin, and I teach interactive design at a university.")
+                 :"Welcome! I'm Lin, and I teach interactive design at a university. How about you?"),
+      R("很高興認識你，這次來台灣是旅行還是工作呢？",
+        "It's great to meet you. Are you in Taiwan for travel or for work?")
+    ]);
+  }
+  if(/what('s| is) your name/.test(low))
+    return done("name-q","問你的名字",[
+      R("我叫林，很高興認識你。你呢？","My name is Lin. Nice to meet you. And you?"),
+      R("你可以叫我林老師。","You can call me Mr. Lin.")]);
+  if(/where are you from|where do you come from/.test(low))
+    return done("from-q","問你來自哪裡",[
+      R("我來自台灣，住在高雄。","I'm from Taiwan. I live in Kaohsiung."),
+      R("我是台灣人，在高雄科技大學教書。",
+        "I'm Taiwanese, and I teach at National Kaohsiung University of Science and Technology.")]);
+  if(/how are you|how's it going|how is it going/.test(low))
+    return done("howareyou","問你好不好",[
+      R("我很好，謝謝！你呢？","I'm doing great, thanks! How about you?"),
+      R("還不錯，謝謝關心。今天有什麼計畫嗎？",
+        "Pretty good, thanks for asking. Any plans for today?")]);
+  /* --- directions: where is / how do I get to X --- */
+  if(/how (do|can) i get|where is|where's|which way|how far|directions? to/.test(low)){
+    var pZh=e.placeZh||"那裡",pEn=e.placeEn?("the "+e.placeEn):"there";
+    return done("directions","問路／地點",[
+      R("去"+pZh+"的話，我陪你看地圖確認路線，跟我來。",
+        "To get to "+pEn+", let me check the map with you. Follow me."),
+      R(pZh+"不遠，搭捷運或計程車都很快，我指給你看。",
+        cap1(pEn)+" isn't far. The metro or a taxi will get you there quickly — let me show you."),
+      R("我不太確定"+pZh+"的確切位置，我們一起查一下地圖好嗎？",
+        "I'm not exactly sure where "+pEn+" is. Shall we check the map together?")
+    ]);
+  }
+  /* --- invitation: join / would you like to ... dinner, coffee, go --- */
+  if(!/what time|when (shall|should|can|do)/.test(low)&&
+     /join (us|me)|would you like to|do you want to|let's|shall we|come with|invite/.test(low)&&
+     (e.foodEn||/go|come|visit|see|watch|meet|join/.test(low))){
+    var whatZh=e.foodZh?("一起"+(/coffee|tea|beer|drink/.test(e.foodEn)?"喝":"吃")+e.foodZh):"一起去";
+    var whatEn=e.foodEn?("join you for "+e.foodEn):"join you";
+    var whenZh=e.timeZh?e.timeZh:"",whenEn=e.timeEn?(" "+e.timeEn):"";
+    return done("invite","邀約",[
+      R("好啊，"+whenZh+whatZh+"，我很期待！",
+        "Sounds great — I'd love to "+whatEn+whenEn+". I'm looking forward to it!"),
+      R("可以啊，"+(whenZh?whenZh+"沒問題。":"")+"我們在哪裡碰面？",
+        "Sure, "+(whenEn?whenEn.trim()+" works for me. ":"")+"Where shall we meet?"),
+      R("謝謝邀請！"+(whenZh?whenZh+"我先確認一下行程，":"我先確認一下行程，")+"等一下回覆你。",
+        "Thanks for inviting me! Let me check my schedule"+(whenEn?" for"+whenEn:"")+" and get back to you.")
+    ]);
+  }
+  /* --- price: stated price or asking how much --- */
+  if(e.priceNum||/how much|price|cost|discount/.test(low)){
+    if(e.priceNum)
+      return done("price","談價格",[
+        R(e.priceZh+"可以，我買了。",e.priceEn+" works for me. I'll take it."),
+        R(e.priceZh+"有點貴，可以便宜一點嗎？",
+          e.priceEn+" is a bit expensive. Could you lower the price?"),
+        R("好，"+e.priceZh+"。可以刷卡嗎？","Okay, "+e.priceEn+". Can I pay by credit card?")
+      ]);
+    return done("price-q","問價格",[
+      R("我幫你問一下價格，請稍等。","Let me check the price for you. One moment, please."),
+      R("你預算大概多少呢？","What's your budget, roughly?")]);
+  }
+  /* --- time / meeting arrangement --- */
+  if(/what time|when (shall|should|can|do|will)|meet|appointment|schedule/.test(low)||
+     (e.timeEn&&/\?/.test(en))){
+    if(e.timeZh)
+      return done("time","約時間",[
+        R("好，"+e.timeZh+"見，我會準時到。",
+          "Okay, see you "+e.timeEn+". I'll be on time."),
+        R(e.timeZh+"我可能有事，晚一點可以嗎？",
+          "I might be busy "+e.timeEn+". Would a little later work?"),
+        R("好，"+e.timeZh+"。我們在哪裡碰面？",
+          "Sounds good, "+e.timeEn+". Where shall we meet?")
+      ]);
+    return done("time-q","問時間",[
+      R("明天早上可以嗎？","Would tomorrow morning work for you?"),
+      R("我都可以，配合你的時間。","Any time works for me — whatever suits you."),
+      R("我確認一下行程再回覆你。","Let me check my schedule and get back to you.")]);
+  }
+  if(/thank|thanks/.test(low))
+    return done("thanks","向你道謝",[
+      R("不客氣，很樂意幫忙。","You're welcome — happy to help."),
+      R("沒問題，也謝謝你！","No problem. Thank you too!")]);
+  if(/sorry|apolog/.test(low))
+    return done("sorry","向你道歉",[
+      R("沒關係，不用在意。","It's okay, don't worry about it."),
+      R("沒事的，我們繼續吧。","No problem at all. Let's move on.")]);
+  if(/can i help|need (any )?help|help you/.test(low))
+    return done("help-offer","問你需不需要幫忙",[
+      R(e.placeZh?("是的，請問"+e.placeZh+"在哪裡？"):"是的，我需要幫忙，謝謝。",
+        e.placeEn?("Yes — could you tell me where the "+e.placeEn+" is?")
+                 :"Yes, I could use some help. Thank you."),
+      R("不用了，謝謝，我只是看看。","No thanks, I'm just looking.")]);
+  if(/can you help|could you help|help me/.test(low))
+    return done("help-ask","請你幫忙",[
+      R("當然可以，什麼事呢？","Of course. What can I do for you?"),
+      R("沒問題，我來幫你。","No problem, let me help you.")]);
+  if(/what would you like|ready to order|to drink|to eat|menu/.test(low)||
+     (e.foodEn&&/order|like/.test(low)))
+    return done("order","點餐",[
+      R(e.foodZh?("我要"+e.foodZh+"，謝謝。"):"你有什麼推薦的嗎？",
+        e.foodEn?("I'll have the "+e.foodEn+", please."):"What do you recommend?"),
+      R("不要辣，謝謝。","Not spicy, please."),
+      R("買單，謝謝。","The check, please.")]);
+  if(/goodbye|see you|bye/.test(low))
+    return done("bye","道別",[
+      R("再見，保重！很高興認識你。","Goodbye, take care! It was nice meeting you."),
+      R("下次見，保持聯絡！","See you next time. Let's keep in touch!")]);
+  if(/weather|rain|hot|cold|sunny|typhoon/.test(low))
+    return done("weather","聊天氣",[
+      R("今天天氣真的不錯。","The weather is really nice today."),
+      R("台灣這個季節很熱，記得多喝水。","It's very hot in Taiwan this season — drink plenty of water.")]);
+  if(/what do you do|your job|for a living|teach|professor|work/.test(low))
+    return done("job","問你的工作",[
+      R("我是大學老師，教跨領域互動設計。",
+        "I'm a university professor. I teach cross-domain interactive design."),
+      R("我在高雄科技大學任教，你呢？",
+        "I teach at National Kaohsiung University of Science and Technology. How about you?")]);
+  if(/do you speak english|speak chinese|understand/.test(low))
+    return done("language","問語言",[
+      R("我英文不太好，請說慢一點，我用翻譯工具跟你對話。",
+        "My English isn't very good, so please speak slowly. I'm using a translation tool to talk with you."),
+      R("我懂一點點，你可以慢慢說。","I understand a little. Please speak slowly.")]);
+  if(/^(hi|hello|hey)\b|good (morning|afternoon|evening)/.test(low.trim()))
+    return done("greeting","打招呼",[
+      R("你好！很高興見到你，我叫林，來自台灣。",
+        "Hello! Nice to see you. I'm Lin, from Taiwan."),
+      R("你好，今天過得如何？","Hi! How is your day going?")]);
+  if(/do you (like|love|enjoy)/.test(low))
+    return done("like","問你喜不喜歡",[
+      R("我很喜歡，你呢？","Yes, I really like it. How about you?"),
+      R("還不錯，我可以接受。","It's pretty good — I can enjoy it.")]);
+  /* --- yes/no question --- */
+  if(/^(do|does|did|can|could|would|will|are|is|have|has)\b/.test(low.trim())&&/\?/.test(en)){
+    var topicZh=e.topic?("關於"+e.topic+"，"):"";
+    return done("yesno","是非問句",[
+      R(topicZh+"好的，沒問題。","Yes, no problem."),
+      R("抱歉，這個我沒辦法。","Sorry, I can't do that."),
+      R("讓我想一下，等一下回覆你。","Let me think about it and get back to you.")]);
+  }
+  /* --- other questions: answer with a clarifying reply that echoes it --- */
+  if(/\?/.test(en)||/^(what|where|when|why|how|who|which)\b/.test(low.trim()))
+    return done("question","問你問題",[
+      R(e.topic?("關於"+e.topic+"，我確認一下再告訴你。"):"好問題，我確認一下再告訴你。",
+        e.topic?("About "+e.topic+", let me check and tell you.")
+               :"Good question — let me check and tell you."),
+      R("可以再說一次嗎？說慢一點，我想聽清楚。",
+        "Could you say that again, more slowly? I want to make sure I understand.")]);
+  /* --- statement: respond to its content, invite more --- */
+  return done("statement","分享資訊",[
+    R(e.topic?("原來如此，謝謝你告訴我關於"+e.topic+"的事，可以多說一點嗎？")
+              :"原來如此，謝謝你告訴我，可以多說一點嗎？",
+      e.topic?("I see — thanks for telling me about "+e.topic+". Could you tell me more?")
+             :"I see, thanks for telling me. Could you tell me more?"),
+    R("我懂了，那接下來你打算怎麼做呢？",
+      "I understand. What do you plan to do next?")]);
+}
+var sugState={en:"",analysis:null,offset:0,token:0};
 function renderSuggestions(enText){
-  var desc=enText?DEFAULT_SUG[0]:STARTER_SUG[0],list=enText?DEFAULT_SUG[1]:STARTER_SUG[1];
-  if(enText){for(var i=0;i<RULES.length;i++){if(RULES[i][0].test(enText)){desc=RULES[i][1];list=RULES[i][2];break;}}}
-  $("sugDesc").textContent=desc;
-  var box=$("sugs");box.innerHTML="";
-  list.slice(0,2).forEach(function(p){
-    var b=document.createElement("button");b.className="sug";b.type="button";
-    b.innerHTML='<div class="zh">'+esc(p[0])+'</div><div class="en">'+esc(p[1])+'</div><div class="say">🔊 點我唸英文</div>';
-    b.onclick=function(){
-      setStage("第 4 步 · 已唸出英文（換對方說）",p[0],p[1],true,"me");
-      lastResult={tr:p[1],lang:"en-US"};$("replayBtn").disabled=false;$("copyBtn").disabled=false;
-      showStageTools(true);setStep(0,4);showCheck(false);
-      addHistory("me",p[0],p[1]);speak(p[1],"en-US");
+  var token=++sugState.token;
+  sugState.en=enText||"";sugState.offset=0;
+  sugState.analysis=enText?analyzeEnglish(enText):null;
+  drawSuggestions(token);
+  if(typeof saveState==="function")saveState();
+}
+function drawSuggestions(token){
+  var a=sugState.analysis,descEl=$("sugDesc"),box=$("sugs");
+  var list;
+  if(!a){
+    descEl.innerHTML="<b>通用句</b>（還沒聽到對方說話）：先這樣打招呼；他說完英文後，這裡會依他說的內容即時產生建議。";
+    list=[{zh:"你好，很高興見到你，我叫林，來自台灣。",
+           en:"Hello, nice to meet you. I'm Lin, from Taiwan."},
+          {zh:"不好意思，我英文不太好，請說慢一點。",
+           en:"Sorry, my English is not very good. Please speak slowly."}];
+  }else{
+    descEl.innerHTML="依他剛說的「"+esc(sugState.en)+"」即時建議 · <b>"+esc(a.label)+"</b>"+
+      (a.found.length?"（聽到："+esc(a.found.join("、"))+"）":"")+
+      "：點 🔊 唸英文，或 ✎ 填入核對框修改。";
+    var n=a.replies.length,off=sugState.offset%n;
+    list=[a.replies[off],a.replies[(off+1)%n]].filter(function(v,i,arr){
+      return arr.indexOf(v)===i;});
+  }
+  box.innerHTML="";
+  list.forEach(function(p){
+    var card=document.createElement("div");card.className="sug";
+    card.innerHTML='<div class="zh">'+esc(p.zh)+'</div><div class="en">'+esc(p.en)+'</div>'+
+      '<div class="acts"><button type="button" class="say-btn">🔊 唸英文</button>'+
+      '<button type="button" class="fill-btn">✎ 填入修改</button></div>';
+    var enEl=card.querySelector(".en");
+    card.querySelector(".say-btn").onclick=function(){
+      setStage("第 4 步 · 已唸出英文（換對方說）",p.zh,p.en,true,"me");
+      lastResult={tr:p.en,lang:"en-US"};$("replayBtn").disabled=false;$("copyBtn").disabled=false;
+      showStageTools(true);updateHimTools(false);setStep(0,4);showCheck(false);
+      addHistory("me",p.zh,p.en);speak(p.en,"en-US");
+      if(typeof saveState==="function")saveState();
       window.scrollTo({top:0,behavior:"smooth"});
     };
-    box.appendChild(b);
+    card.querySelector(".fill-btn").onclick=function(){
+      zhInput.value=p.zh;showCheck(true);updateSendBtn();setStep(4,3);
+      setRecStatus("✓ 建議回覆已填入框框，可改字；沒問題按最下方「確認，唸出英文」。",false);
+      if(typeof saveState==="function")saveState();
+      $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});
+      zhInput.focus();
+    };
+    box.appendChild(card);
+    /* refine the English through the free translation API; keep the
+       template if the API is unreachable or drops a name/number */
+    if(a&&typeof translate==="function"){
+      translate(p.zh,"zh-TW","en").then(function(out){
+        if(token!==sugState.token||!out)return;
+        var e=a.entities;
+        if(e.priceNum&&out.indexOf(e.priceNum)<0)return;
+        if(e.name&&p.zh.indexOf(e.name)>=0&&out.indexOf(e.name)<0)return;
+        if(out.length<3||out.length>p.en.length*2.2)return;
+        p.en=out;enEl.textContent=out;
+      }).catch(function(){});
+    }
   });
 }
+$("sugRefresh").onclick=function(){
+  if(sugState.analysis&&sugState.analysis.replies.length>2){
+    sugState.offset=(sugState.offset+2)%sugState.analysis.replies.length;
+    drawSuggestions(sugState.token);
+  }else if(sugState.analysis){
+    sugState.offset=(sugState.offset+1)%sugState.analysis.replies.length;
+    drawSuggestions(sugState.token);
+  }
+};
 renderSuggestions("");
+/* exposed for verification */
+window.LiveTalkSuggest={analyze:analyzeEnglish,render:renderSuggestions};
+
+/* ---------- stability: state persistence + error recovery ----------
+   The page can be killed by the phone (memory pressure from the speech
+   models) or reloaded by the system; the conversation must not start
+   over. The current English, its translation stage, the check-box
+   Chinese, suggestions source, mode, voice and history are saved to
+   sessionStorage + localStorage on every change and restored on open
+   (within 24h). Errors show a recoverable notice instead of a blank
+   page, and leaving mid-recording/transcription asks first. */
+var STATE_KEY="liveTalkStateV1",saveStateTimer=0,lastStableStage=null,stateRestored=false;
+function saveState(){
+  if(!STATE_KEY)return;
+  clearTimeout(saveStateTimer);
+  saveStateTimer=setTimeout(function(){
+    try{
+      var s={v:1,ts:Date.now(),
+        lastEnglish:(typeof lastEnglish!=="undefined"?lastEnglish:""),
+        zh:zhInput?zhInput.value:"",
+        stage:lastStableStage,
+        lastResult:(typeof lastResult!=="undefined"?lastResult:null),
+        mode:(typeof recogMode!=="undefined"?recogMode:""),
+        voice:(typeof voiceGender!=="undefined"?voiceGender:""),
+        chat:(typeof chatLog!=="undefined"?chatLog.slice(-20):[])};
+      var raw=JSON.stringify(s);
+      try{sessionStorage.setItem(STATE_KEY,raw);}catch(e){}
+      try{localStorage.setItem(STATE_KEY,raw);}catch(e){}
+    }catch(e){}
+  },250);
+}
+function saveStateNow(){
+  clearTimeout(saveStateTimer);
+  var t=saveStateTimer;saveStateTimer=0;
+  /* run the debounced writer immediately by re-arming with 0 delay is
+     not enough on pagehide, so write synchronously here */
+  try{
+    var s={v:1,ts:Date.now(),
+      lastEnglish:(typeof lastEnglish!=="undefined"?lastEnglish:""),
+      zh:zhInput?zhInput.value:"",stage:lastStableStage,
+      lastResult:(typeof lastResult!=="undefined"?lastResult:null),
+      mode:(typeof recogMode!=="undefined"?recogMode:""),
+      voice:(typeof voiceGender!=="undefined"?voiceGender:""),
+      chat:(typeof chatLog!=="undefined"?chatLog.slice(-20):[])};
+    var raw=JSON.stringify(s);
+    try{sessionStorage.setItem(STATE_KEY,raw);}catch(e){}
+    try{localStorage.setItem(STATE_KEY,raw);}catch(e){}
+  }catch(e){}
+}
+function readSavedState(){
+  var best=null;
+  [function(){return sessionStorage.getItem(STATE_KEY);},
+   function(){return localStorage.getItem(STATE_KEY);}].forEach(function(get){
+    try{var raw=get();if(!raw)return;var s=JSON.parse(raw);
+      if(s&&s.ts&&(!best||s.ts>best.ts))best=s;}catch(e){}
+  });
+  if(!best||Date.now()-best.ts>24*3600*1000)return null;
+  if(!best.lastEnglish&&!best.zh&&!(best.chat&&best.chat.length))return null;
+  return best;
+}
+function restoreState(){
+  var s=readSavedState();if(!s)return;
+  stateRestored=true;
+  if(s.mode==="fast"||s.mode==="precise"){recogMode=s.mode;recogModeChosen=true;}
+  if(s.voice==="male"||s.voice==="female")voiceGender=s.voice;
+  /* updateVoiceUI runs later from loadVoices(); voices[] is not ready yet */
+  if(s.lastEnglish){lastEnglish=s.lastEnglish;hasHeardEnglish=true;}
+  if(s.zh)zhInput.value=s.zh;
+  if(s.chat&&s.chat.length){
+    chatLog=[];histEl.innerHTML="";
+    s.chat.forEach(function(h){addHistory(h.side,h.orig,h.tr);});
+  }
+  if(s.stage&&s.stage.big){
+    lastStableStage=s.stage;
+    setStage(s.stage.who,s.stage.orig,s.stage.big,s.stage.isLat,s.stage.mode||undefined);
+    showStageTools(true);updateHimTools(s.stage.mode==="him");
+  }
+  if(s.lastResult&&s.lastResult.tr){
+    lastResult=s.lastResult;
+    $("replayBtn").disabled=false;$("copyBtn").disabled=false;
+  }
+  renderSuggestions(s.lastEnglish||"");
+  if(s.zh){showCheck(true);setStep(4,3);}
+  else if(s.lastEnglish){setStep(3,2);}
+  updateSendBtn();updateModeUI();
+  var d=new Date(s.ts),hh=("0"+d.getHours()).slice(-2),mm=("0"+d.getMinutes()).slice(-2);
+  setRecStatus(s.zh?"↩ 已還原上次對話（"+hh+":"+mm+"），中文還在框框裡，不用重來。"
+                   :"↩ 已還原上次對話（"+hh+":"+mm+"），不用重來；可直接回覆或聽下一句。",false);
+  if(typeof setPerf==="function")
+    setPerf("↩ 已還原上次進度（"+hh+":"+mm+"）：對方英文、翻譯、建議與核對框都保留。");
+}
+restoreState();
+setInterval(saveState,4000); /* catch programmatic text changes too */
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden")saveStateNow();});
+window.addEventListener("pagehide",saveStateNow);
+window.addEventListener("beforeunload",function(e){
+  saveStateNow();
+  var busy=(typeof recorder!=="undefined"&&recorder)||
+           (typeof session!=="undefined"&&session)||
+           (typeof phase!=="undefined"&&(phase==="recording"||phase==="transcribing"||phase==="starting"));
+  if(busy){e.preventDefault();e.returnValue="正在錄音／辨識，離開會中斷這一句。確定要離開嗎？";}
+});
+var lastErrShownAt=0;
+function recoverableError(msg){
+  var now=Date.now();if(now-lastErrShownAt<5000)return;lastErrShownAt=now;
+  saveStateNow();
+  showErr("⚠ 剛才發生小錯誤，已保存目前進度，不用重來。可以繼續操作；若畫面卡住，重新整理頁面會自動還原對話。"+(msg?"（"+msg+"）":""));
+}
+window.addEventListener("error",function(e){
+  if(e&&e.message&&/ResizeObserver loop/.test(e.message))return;
+  recoverableError(e&&e.message?String(e.message).slice(0,80):"");
+});
+window.addEventListener("unhandledrejection",function(e){
+  var r=e&&e.reason,m=r?(r.message||String(r)):"";
+  if(/abort|cancel/i.test(m))return;
+  recoverableError(String(m).slice(0,80));
+});
+
+
 
 /* ---------- quick phrases UI ---------- */
 var tabsEl=$("tabs"),phrasesEl=$("phrases");
@@ -1429,6 +1875,15 @@ function setForceWasm(){
 try{if(localStorage.getItem("liveTalkForceWasm")==="1")forceWasm=true;}catch(e){}
 function preferredBackend(){
   if(forceWasm)return Promise.resolve("wasm");
+  /* iPhone/iPad and low-memory devices: the fp16 WebGPU weights are
+     ~2x the quantized ones and, with runtime allocations, are the
+     likeliest cause of the page being killed for memory ("跳出").
+     Prefer WASM quantized there; a complete fp16 copy already on the
+     phone is still adopted by resolveVariant, single-resident. */
+  var ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||
+    (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(ios||(navigator.deviceMemory&&navigator.deviceMemory<=4))
+    return Promise.resolve("wasm");
   return checkWebGPU().then(function(has){return has?"webgpu":"wasm";});
 }
 function humanModelError(err){
@@ -2113,6 +2568,7 @@ function downloadVariant(kind,opts){
 function deleteModelCache(kind){
   var slot=modelSlots[kind];
   if(slot.downloadPromise)return Promise.resolve(false);
+  if(typeof releaseModel==="function")releaseModel(kind);
   var repos=[MODEL_INFO[kind].id,MODEL_INFO[kind].v3id];
   var allFiles=MODEL_COMMON_FILES.concat([
     "onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx",
@@ -2481,28 +2937,56 @@ function loadMain(kind){
       backendKind:slot.backendKind,backendLabel:slot.backendLabel};
   });
 }
-/* Load (once) the precise model for this mode. Resolves only when that
-   model is fully ready; rejects on failure so the caller can offer the
-   system recogniser -- a faster/weaker model is never substituted. */
+/* Release a resident pipeline so only ONE model is ever in memory.
+   Two fp16 pipelines + warm-up allocations exceeded phone memory and
+   the system killed/reloaded the page mid-conversation. Files stay on
+   the phone; reloading the other side needs no download. */
+function releaseModel(kind){
+  var slot=modelSlots[kind];if(!slot)return Promise.resolve();
+  var bundle=slot.bundle;slot.bundle=null;slot.promise=null;
+  slot.state="idle";slot.warmed=false;
+  if(!bundle||!bundle.transcriber)return Promise.resolve();
+  var t=bundle.transcriber;
+  try{
+    if(typeof t.dispose==="function")return Promise.resolve(t.dispose()).catch(function(){});
+    if(t.model&&typeof t.model.dispose==="function")
+      return Promise.resolve(t.model.dispose()).catch(function(){});
+  }catch(e){}
+  return Promise.resolve();
+}
+var modelLoadMutex=Promise.resolve();
+/* Load the precise model for this mode, releasing the other language's
+   model first (single resident). Resolves only when ready; rejects on
+   failure so the caller can offer the system recogniser -- a faster/
+   weaker model is never substituted. */
 function ensureTranscriber(mode){
   var kind=modelKindFor(mode),slot=modelSlots[kind];
   if(slot.promise)return slot.promise;
   slot.state="loading";
   announceModel(slot.cacheState==="complete"
-    ?"⏳ 背景載入"+MODEL_INFO[kind].label+"（已存手機，從快取載入、不重新下載）…"
+    ?"⏳ 背景載入"+MODEL_INFO[kind].label+"（已存手機，從快取載入、不重新下載；一次只載一個模型防跳出）…"
     :"⏳ 準備語音模型（"+MODEL_INFO[kind].label+"：先檢查手機快取，完整就直接載入，缺檔才補下載；載入完成才開始辨識）…",0);
   modelStatusSummary();
-  slot.promise=loadMain(kind).then(function(bundle){
-    slot.state="ready";
-    modelStatusSummary();
+  var other=kind==="en"?"zh":"en";
+  slot.promise=modelLoadMutex.then(function(){
+    return releaseModel(other);
+  }).then(function(){
+    return loadMain(kind);
+  }).then(function(bundle){
+    slot.bundle=bundle;slot.state="ready";
+    /* free any session-only in-memory file copies now the pipeline
+       holds the weights */
+    Object.keys(memoryBlobs).forEach(function(k){delete memoryBlobs[k];});
+    modelStatusSummary();updateModeUI();
     if(phase==="recording")setRecStatus("● 錄音中，語音模型已就緒，說完再按一次停止就會辨識進框框",true);
     return bundle;
   }).catch(function(err){
-    slot.state="failed";slot.promise=null;
+    slot.state="failed";slot.promise=null;slot.bundle=null;
     if(window.console)console.warn("whisper load failed",kind,err);
     modelStatusSummary();
     throw err;
   });
+  modelLoadMutex=slot.promise.catch(function(){});
   return slot.promise;
 }
 /* One short dummy inference while idle so the first real utterance does not
@@ -2510,6 +2994,9 @@ function ensureTranscriber(mode){
 function warmUp(bundle,mode){
   var slot=modelSlots[bundle.kind];
   if(!bundle||slot.warmed||warmupPromise||phase!=="idle")return Promise.resolve();
+  var ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||
+    (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(ios||(navigator.deviceMemory&&navigator.deviceMemory<=4))return Promise.resolve();
   slot.warmed=true;
   warmupPromise=runWhisper(bundle.transcriber,new Float32Array(16000),mode,1,true,bundle.backendKind)
     .catch(function(){})
@@ -2525,27 +3012,33 @@ function preloadModels(kinds){
   if(preloadPromise)
     return preloadPromise.then(function(){return preloadModels(kinds);});
   var list=(kinds||["en","zh"]).slice();
-  /* very low-memory devices: keep only English resident; Chinese still
-     loads from the phone cache on tap, with no download */
-  if(list.length>1&&navigator.deviceMemory&&navigator.deviceMemory<=2)
-    list=["en"];
   var failed=[];
   var chain=Promise.resolve();
-  list.forEach(function(kind){
+  list.forEach(function(kind,idx){
     chain=chain.then(function(){
       var mode=kind==="en"?"him":"me";
-      return ensureTranscriber(mode).then(function(bundle){
-        return warmUp(bundle,mode);
-      }).catch(function(err){
+      if(idx===0){
+        /* only the first model becomes resident; loading both pipelines
+           (esp. fp16) is what got the page killed for memory */
+        return ensureTranscriber(mode).then(function(bundle){
+          return warmUp(bundle,mode);
+        }).catch(function(err){
+          failed.push(kind);
+          if(window.console)console.warn("background preload failed",kind,err);
+        });
+      }
+      /* other language: make sure its files are on the phone (download
+         missing only) but do NOT load its pipeline into memory */
+      return downloadVariant(kind).catch(function(err){
         failed.push(kind);
-        if(window.console)console.warn("background preload failed",kind,err);
+        if(window.console)console.warn("background download failed",kind,err);
       });
     });
   });
   preloadPromise=chain.then(function(){
     preloadPromise=null;
-    modelStatusSummary();
-    if(failed.length&&systemRecogAvailable()&&!modelsBothReady())
+    modelStatusSummary();updateModeUI();
+    if(failed.length&&systemRecogAvailable()&&!modelsBothCached())
       setModelStatus("精準模型還沒準備好（"+
         failed.map(function(k){return MODEL_INFO[k].label;}).join("、")+
         " 載入／下載未完成，已下載的部分有保留）。現在可先用上方「⚡ 免下載快速模式」直接說；連 Wi-Fi 後按「補齊缺少的模型檔」只下缺檔。",null);
@@ -2705,6 +3198,7 @@ function finishRecording(r){
   wave.querySelectorAll("i").forEach(function(b){b.style.animation="";b.style.height="";});
   if(r.discard){phase="idle";recording=null;setMicUI();return;}
   var blob=new Blob(r.chunks,{type:(r.mr&&r.mr.mimeType)||"audio/mp4"});
+  r.chunks=[];r.levels=[]; /* release recording buffers promptly */
   var sec=(Date.now()-r.startedAt)/1000;
   if(sec<0.4||blob.size<800){phase="idle";recording=null;setMicUI();
     noSpeech(r.mode,r.base,"錄音太短，沒有錄到內容。再按一次大按鈕，說完整一句再停止。");return;}
@@ -3002,16 +3496,32 @@ function processAudio(blob,r){
     status("⏳ 辨識中（"+bundle.label+" · "+bundle.backendLabel+"，聲音不上傳）…");
     stageBig.textContent="辨識中…";
     function runOnce(audio,b){
+      var watchdog=setTimeout(function(){
+        if(token!==transcribeToken)return;
+        /* inference hung (often GPU/memory pressure): reset the whole
+           pipeline, release the model, and let the user retry instead
+           of staring at 辨識中 forever */
+        transcribeToken++;clearInterval(iv);
+        phase="idle";recording=null;setMicUI();setPerf("");
+        if(b.backendKind==="webgpu")setForceWasm();
+        releaseModel(kind);
+        saveStateNow();
+        setStage("辨識逾時，已自動重置","進度已保存，不用重來",
+          "這一句辨識太久，已釋放模型重置管線。請再按一次大按鈕重錄，或切換「⚡ 免下載快速模式」。",false);
+        showStageTools(true);updateHimTools(mode==="him");
+        showErr("辨識逾時已自動重置（可能是手機記憶體不足）。進度已保存；重錄一次，或用快速模式。");
+      },75000);
       return runWhisper(b.transcriber,audio,mode,dec.speechSec,false,b.backendKind)
-        .then(function(res){inferMs+=res.ms;return res.text;});
+        .then(function(res){clearTimeout(watchdog);inferMs+=res.ms;return res.text;},
+              function(err){clearTimeout(watchdog);throw err;});
     }
     return runOnce(dec.audio,bundle).catch(function(err){
       if(window.console)console.warn("inference failed",bundle.label,bundle.backendKind,err);
       if(bundle.backendKind==="webgpu"&&!forceWasm){
         /* WebGPU session died mid-inference: reload the SAME precise
            model on WASM and retry, rather than dropping accuracy */
-        status("WebGPU 辨識失敗，改用 WASM 版同模型重新辨識…");
-        setForceWasm();slot.state="idle";slot.promise=null;slot.warmed=false;
+        status("WebGPU 辨識失敗（可能是記憶體不足），釋放後改用 WASM quantized 版同模型重新辨識…");
+        setForceWasm();releaseModel(kind);
         return ensureTranscriber(mode).then(function(b2){
           bundleUsed=b2;return runOnce(dec.audio,b2);
         });
@@ -3052,7 +3562,7 @@ function processAudio(blob,r){
     if(window.console)console.warn("transcription failed",err);
     done();setPerf("");
     fallbackAfterModelFail(mode,base,err);
-  });
+  }).then(function(){dec=null;blob=null;});
 }
 
 /* ---------- speech recognition (fallback only) ----------
