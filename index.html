@@ -347,12 +347,9 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
 .stage[data-mode="him"] .orig{font-family:Sora,"Noto Sans TC",sans-serif;letter-spacing:-.01em}
 .stage .big{flex:none;overflow:visible;font-size:clamp(23px,6.8vw,34px);padding-top:4px}
 .stage .orig{font-size:14.5px}
-/* recognition timing / backend line + tiny-draft labelling */
+/* recognition timing / backend / capture-quality line */
 .perf{font-size:12.5px;color:var(--sub);font-weight:600;line-height:1.55;margin-top:9px}
 .perf:empty{display:none}
-.stage[data-draft="1"] .who{color:var(--him2)}
-.stage[data-draft="1"] .orig{opacity:.72}
-.stage[data-draft="1"] .big{font-size:clamp(17px,4.8vw,22px);color:var(--sub)}
 #sugPanel{scroll-margin-bottom:24px}
 .sug{min-height:72px}
 @media(max-width:560px){
@@ -376,6 +373,11 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
 .voice-seg button.on-female{background:linear-gradient(135deg,#ffa03d,var(--him2));color:#fff;
   box-shadow:0 5px 14px rgba(244,63,110,.35)}
 #voiceStatus{font-size:12px;color:var(--sub);line-height:1.5;flex:1 1 150px;min-width:0}
+/* fix-the-English row + original-audio tools */
+.edit-en{display:none;gap:8px;margin-top:10px;flex-wrap:wrap}
+.edit-en.on{display:flex}
+.edit-en input{flex:1 1 220px;font-size:16px;padding:10px 13px;border-radius:13px}
+.edit-en button{flex:none}
 @media(max-width:560px){
   .voice-row{gap:8px;margin-top:9px}
   .voice-seg button{padding:7px 17px;font-size:14.5px;min-height:38px}
@@ -411,8 +413,16 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
     <div class="err" id="errBox"></div>
     <div class="stage-tools" id="stageTools">
       <button class="tool primary" id="replayBtn" disabled>🔊 再唸一次</button>
+      <button class="tool" id="replayOrigBtn" disabled>▶ 重聽原音</button>
+      <button class="tool" id="rerecordBtn" style="display:none">↻ 沒聽準，重錄英文</button>
+      <button class="tool" id="editEnBtn" style="display:none">✎ 修正英文</button>
+      <button class="tool" id="sysRecogBtn" style="display:none">🎤 系統辨識重聽</button>
       <button class="tool" id="copyBtn" disabled>複製譯文</button>
       <button class="tool" id="retryBtn" style="display:none">↻ 重新翻譯</button>
+    </div>
+    <div class="edit-en" id="editEnRow">
+      <input type="text" id="editEnInput" placeholder="修正他說的英文…" aria-label="修正他說的英文">
+      <button class="tool primary" id="editEnApply" type="button">用修正版翻譯</button>
     </div>
   </section>
 
@@ -442,7 +452,7 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
     </div>
     <button class="btn send" id="sendBtn" type="button" disabled>✓ 確認，唸出英文（先錄中文）</button>
     <div id="modelBox">
-      <p id="modelStatus">第一次使用會下載 Whisper 精準版 base 模型（約 77MB；支援 WebGPU 的裝置約 150MB、辨識快很多），只下載一次並快取，建議 Wi-Fi 先下載；之後錄完在本機辨識，文字填入上方框框。</p>
+      <p id="modelStatus">第一次使用會下載語音模型：聽英文用英文專用 Whisper base.en、說中文用 Whisper base（各約 77MB；支援 WebGPU 的裝置各約 150MB、辨識快很多），只下載一次並快取，建議 Wi-Fi 先按預先下載。辨識一律等精準模型載入完成才開始，不用快速版代替。</p>
       <div id="modelBarWrap"><div id="modelBar"></div></div>
       <button id="preloadBtn" type="button">⬇ 預先下載模型</button>
     </div>
@@ -488,8 +498,7 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
       <label class="set"><input type="checkbox" id="autoDetect"> 自動偵測語言（單一麥克風）</label>
       <label class="set">語速 <input type="range" id="rate" min="0.6" max="1.25" step="0.05" value="0.95"> <span id="rateVal">0.95×</span></label>
       <label class="set">指定英文聲音（進階） <select id="voiceSel"><option value="">依男聲／女聲自動挑選</option></select></label>
-      <label class="set">語音模型 <select id="modelSel"><option value="base">精準版 Whisper base（準確優先，約77MB）</option><option value="tiny">快速版 Whisper tiny（較快、較不準，約43MB）</option></select></label>
-      <label class="set"><input type="checkbox" id="draftToggle" checked> 快速草稿（tiny 先出字、base 校正為準）</label>
+      <label class="set"><input type="checkbox" id="verifyToggle" checked> 精準複核（辨識可疑時，用完整原音再辨識一次比對）</label>
     </div>
   </section>
 
@@ -504,7 +513,7 @@ body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
     <div class="hist" id="hist" style="margin-top:12px"><div class="empty">還沒有對話，先按「聽他說英文」聽一句吧。</div></div>
   </section>
 
-  <p class="note">使用提示：錄音需要麥克風權限，錄下的聲音只在本機用 Whisper 模型轉成文字，不會上傳。對方英文最終一律以精準版 base 辨識為準（WASM 裝置可能先顯示 tiny 草稿，校正完成才翻譯）；支援 WebGPU 的裝置會自動用 GPU 加速。第一次使用會下載語音模型（base 約 77MB、WebGPU 版約 150MB、草稿 tiny 約 43MB，只下載一次並快取，建議 Wi-Fi）；模型載入失敗時會依序改用系統語音辨識、鍵盤聽寫。聲音太小會影響準確度，請對方靠近手機說。iPhone 請用 Safari 開啟並允許麥克風；若在 App 內建瀏覽器打不開麥克風，請改用 Safari／Chrome 開啟。翻譯經公開翻譯服務即時處理，請勿唸出密碼等敏感資訊。</p>
+  <p class="note">使用提示：錄音需要麥克風權限，錄下的聲音只在本機用 Whisper 模型轉成文字，不會上傳。聽英文用英文專用模型 Whisper base.en（強制英文辨識）、說中文用 Whisper base；辨識一律等精準模型載入完成才開始，不用快速版代替，也不再先顯示草稿。錄音已關閉降噪、回音消除與自動增益，避免手機把子音吃掉；支援 WebGPU 的裝置會自動用 GPU 加速。第一次使用會下載語音模型（各約 77MB、WebGPU 版各約 150MB，只下載一次並快取，建議 Wi-Fi 先預先下載）；模型載入失敗時會改用系統語音辨識、鍵盤聽寫。辨識不準時可按「重聽原音」確認收音、「沒聽準，重錄英文」重錄，或「修正英文」改字再翻譯。聲音太小會影響準確度，請對方靠近手機、說完整一句再停止。iPhone 請用 Safari 開啟並允許麥克風；若在 App 內建瀏覽器打不開麥克風，請改用 Safari／Chrome 開啟。翻譯經公開翻譯服務即時處理，請勿唸出密碼等敏感資訊。</p>
     </div>
   </aside>
 </div>
@@ -739,6 +748,20 @@ $("rate").addEventListener("input",function(){$("rateVal").textContent=parseFloa
 
 /* ---------- stage + chatLog ---------- */
 var lastResult=null,lastRetry=null,chatLog=[];
+var lastEnglish="",lastOriginal=null,originalPlayer=null;
+function updateHimTools(show){
+  $("rerecordBtn").style.display=show?"":"none";
+  $("editEnBtn").style.display=(show&&lastEnglish)?"":"none";
+  $("sysRecogBtn").style.display=(show&&typeof SR!=="undefined"&&SR)?"":"none";
+  if(!show)$("editEnRow").classList.remove("on");
+}
+function storeOriginal(blob,mode){
+  try{
+    if(lastOriginal&&lastOriginal.url)URL.revokeObjectURL(lastOriginal.url);
+    lastOriginal={url:URL.createObjectURL(blob),mode:mode};
+    var b=$("replayOrigBtn");b.disabled=false;b.textContent="▶ 重聽原音";
+  }catch(e){}
+}
 /* mode "him": his English large on top, Chinese translation large below.
    mode "me": my Chinese large on top, spoken English large below.
    no mode: status/hint text, original line stays small. */
@@ -751,7 +774,6 @@ function setStageMode(mode){
   else{ol.textContent="";bl.textContent="";}
 }
 function setStage(who,orig,big,isLat,mode){
-  $("stage").removeAttribute("data-draft");
   setStageMode(mode);
   stageWho.textContent=who;stageOrig.textContent=orig||"";
   stageBig.textContent=big;stageBig.classList.toggle("lat",!!isLat);
@@ -775,6 +797,31 @@ function copyText(t,btn){
     try{document.execCommand("copy");}catch(e){}ta.remove();done();}
 }
 $("copyBtn").onclick=function(){if(lastResult)copyText(lastResult.tr,this);};
+$("replayOrigBtn").onclick=function(){
+  if(!lastOriginal)return;
+  if(originalPlayer&&!originalPlayer.paused){
+    originalPlayer.pause();this.textContent="▶ 重聽原音";return;
+  }
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+  originalPlayer=new Audio(lastOriginal.url);
+  var btn=this;btn.textContent="⏸ 停止原音";
+  originalPlayer.onended=function(){btn.textContent="▶ 重聽原音";};
+  originalPlayer.onerror=function(){btn.textContent="▶ 重聽原音";
+    showErr("原音播放失敗，可以按「沒聽準，重錄英文」重錄一次。");};
+  var pr=originalPlayer.play();if(pr&&pr.catch)pr.catch(function(){btn.textContent="▶ 重聽原音";});
+};
+$("rerecordBtn").onclick=function(){updateHimTools(false);startRecog("him");};
+$("sysRecogBtn").onclick=function(){updateHimTools(false);startSR("him");};
+$("editEnBtn").onclick=function(){
+  var row=$("editEnRow");row.classList.toggle("on");
+  if(row.classList.contains("on")){$("editEnInput").value=lastEnglish;$("editEnInput").focus();}
+};
+$("editEnApply").onclick=function(){
+  var t=$("editEnInput").value.trim();if(!t)return;
+  $("editEnRow").classList.remove("on");handleEnglish(t);
+};
+$("editEnInput").addEventListener("keydown",function(e){
+  if(e.key==="Enter")$("editEnApply").click();});
 $("replayBtn").onclick=function(){if(lastResult)speak(lastResult.tr,lastResult.lang);};
 $("retryBtn").onclick=function(){if(lastRetry)lastRetry();};
 $("clearHistBtn").onclick=function(){chatLog=[];histEl.innerHTML='<div class="empty">紀錄已清除。</div>';};
@@ -804,7 +851,7 @@ function sendChinese(){
   translate(text,"zh-TW","en").then(function(en){
     clearErr();setStage("第 4 步 · 已唸出英文（換對方說）",text,en,true,"me");
     lastResult={tr:en,lang:"en-US"};$("replayBtn").disabled=false;$("copyBtn").disabled=false;
-    showStageTools(true);setStep(0,4);
+    showStageTools(true);updateHimTools(false);setStep(0,4);
     addHistory("me",text,en);
     zhInput.value="";showCheck(false);updateSendBtn();
     setRecStatus("已唸出英文。換對方說，或再按「我說中文」回覆下一句。",false);
@@ -814,7 +861,7 @@ function sendChinese(){
 $("sendBtn").onclick=sendChinese;
 
 function handleEnglish(en){
-  hasHeardEnglish=true;setStep(2,1);showCheck(false);
+  hasHeardEnglish=true;lastEnglish=en;setStep(2,1);showCheck(false);
   /* suggestions depend only on the English, so show them while the
      translation request is still in flight */
   renderSuggestions(en);
@@ -822,10 +869,10 @@ function handleEnglish(en){
   translate(en,"en","zh-TW").then(function(zh){
     clearErr();setStage("第 2 步 · 中文翻譯（接著按「我說中文」回覆）",en,zh,false,"him");
     lastResult={tr:zh,lang:"zh-TW"};$("replayBtn").disabled=false;$("copyBtn").disabled=false;
-    showStageTools(true);setStep(3,2);
+    showStageTools(true);updateHimTools(true);setStep(3,2);
     addHistory("him",en,zh);
     if($("speakZh").checked)speak(zh,"zh-TW");
-  }).catch(function(){setStep(2,1);failStage(function(){handleEnglish(en);});renderSuggestions(en);});
+  }).catch(function(){setStep(2,1);failStage(function(){handleEnglish(en);});updateHimTools(true);renderSuggestions(en);});
 }
 
 /* text translate with auto-detect */
@@ -916,40 +963,52 @@ renderPhrases(Object.keys(PHRASES)[0]);
    text, so the main flow does not depend on it: MediaRecorder captures real
    audio, then Whisper transcribes it locally and the text is typed into the
    check box. Fallback order if that fails:
-   Whisper base -> Whisper tiny -> SpeechRecognition -> keyboard dictation.
+   Whisper base.en / base -> SpeechRecognition -> keyboard dictation.
 
-   Speed + accuracy pipeline (2026-12-19):
-   - Backend: WebGPU (transformers.js v3, fp16 weights ~150MB for base)
-     when an adapter is available; any load/inference failure falls back to
-     WASM (transformers.js v2, q8 weights, base ~77MB, reuses the cache
-     from earlier versions) with SIMD + multithreading when the page is
-     cross-origin isolated.
-   - Accuracy first for the other person's English: the final text always
-     comes from Whisper base with the language forced to English. On the
-     slower WASM backend a tiny-model draft may be shown first, clearly
-     labelled as a draft; translation, suggestions and history only ever
-     use the base-corrected text.
-   - Audio prep: decode -> 16kHz mono resample -> DC removal -> adaptive
-     VAD (noise-floor threshold, hangover, long internal silences
-     compressed, head/tail silence trimmed) -> RMS loudness normalisation
-     with a soft limiter, so Whisper only hears clean speech.
-   - Decoding: greedy (temperature 0, no sampling), repetition penalty +
-     no-repeat-ngram to stop loops, max_new_tokens scaled to speech length
-     so a runaway decode cannot stall the result, and chunking only for
-     audio longer than Whisper's 30s window (short utterances take the
-     single-pass path with no timestamp stitching).
-   - The model downloads/warms up while the user is still speaking or
-     reading the previous translation, and every result shows how long
-     recognition actually took and on which backend. */
+   Accuracy pipeline (revised 2026-12-19 after mis-recognition reports):
+   - Two precise models, never a fast stand-in: the other person's English
+     uses the English-only Whisper base.en (language forced to English),
+     my Chinese uses multilingual Whisper base (forced Chinese).
+     Recognition only starts once that model has fully loaded; there is
+     no tiny draft and no silent downgrade on load/inference failure
+     (WebGPU failure retries the same model on WASM, then the system
+     recogniser is offered instead).
+   - Backend: WebGPU (transformers.js v3, fp16 weights ~150MB each) when
+     an adapter is available; otherwise WASM (transformers.js v2, q8
+     weights ~77MB each) with SIMD + multithreading when cross-origin
+     isolated.
+   - Raw capture: echo cancellation, noise suppression and auto gain are
+     requested OFF and no 16kHz sample-rate is forced, because phone
+     speech processing eats consonants (especially a voice across the
+     table) and Whisper is trained on raw audio.
+   - Audio prep: decode -> loudest channel -> 16kHz resample -> DC
+     removal -> trim only head/tail silence beyond a 500/600ms pad with
+     a low VAD threshold (internal pauses and word tails are kept
+     intact, never spliced) -> gentle peak normalisation (linear gain,
+     no limiter distortion) -> 200ms silence padding both ends.
+   - Decoding: temperature 0, no repetition penalty / no-repeat-ngram
+     (they distort common words), beam search on WebGPU, generous
+     max_new_tokens, chunking only past Whisper's 30s window.
+   - Suspicious results (empty, Chinese leaking into English mode, far
+     too few words for the speech length) are re-run once on the full
+     untrimmed audio and the more plausible transcript wins.
+   - Every result shows model, backend, recognition time and capture
+     quality, and the original recording can be replayed / re-recorded.
+*/
 var canRecord=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 var recorder=null,phase="idle",transcribeToken=0,recCtx=null;
 var MODEL_INFO={
-  base:{id:"Xenova/whisper-base",v3id:"onnx-community/whisper-base",label:"精準版 Whisper base",mb:77,webgpuMb:150},
-  tiny:{id:"Xenova/whisper-tiny",v3id:"onnx-community/whisper-tiny",label:"快速版 Whisper tiny",mb:43,webgpuMb:80}
+  en:{id:"Xenova/whisper-base.en",v3id:"onnx-community/whisper-base.en",label:"英文專用 Whisper base.en",mb:77,webgpuMb:150},
+  zh:{id:"Xenova/whisper-base",v3id:"onnx-community/whisper-base",label:"中文 Whisper base",mb:77,webgpuMb:150}
 };
-var modelChoice="base",modelState="idle",transcriberPromise=null,effectiveModel="";
-var backendKind="wasm",backendLabel="WASM",forceWasm=false,webgpuCheckPromise=null;
-var draftPromise=null,draftTranscriber=null,draftReady=false,warmupPromise=null;
+/* one slot per language; a slot is only usable once its precise model has
+   fully loaded -- nothing faster is ever substituted for it */
+var modelSlots={
+  en:{state:"idle",promise:null,backendKind:"",backendLabel:"",warmed:false},
+  zh:{state:"idle",promise:null,backendKind:"",backendLabel:"",warmed:false}
+};
+var forceWasm=false,webgpuCheckPromise=null,warmupPromise=null;
+function modelKindFor(mode){return mode==="him"?"en":"zh";}
 function setPerf(msg){var el=$("perfLine");if(el)el.textContent=msg||"";}
 function checkWebGPU(){
   if(webgpuCheckPromise)return webgpuCheckPromise;
@@ -962,7 +1021,8 @@ function checkWebGPU(){
 }
 /* Show WebGPU availability in the status pill as soon as we know. */
 checkWebGPU().then(function(has){
-  if(has&&canRecord&&modelState!=="ready")$("supTxt").textContent="WebGPU 可用 · 本機辨識";
+  if(has&&canRecord&&modelSlots.en.state!=="ready"&&modelSlots.zh.state!=="ready")
+    $("supTxt").textContent="WebGPU 可用 · 本機辨識";
 });
 function setModelStatus(msg,pct){
   $("modelStatus").textContent=msg;
@@ -971,9 +1031,29 @@ function setModelStatus(msg,pct){
   else{wrap.classList.add("on");$("modelBar").style.width=Math.max(0,Math.min(100,pct))+"%";}
 }
 function modelNote(){
-  var m=MODEL_INFO[modelChoice];
-  setModelStatus("第一次使用會下載 "+m.label+" 模型（WASM 約 "+m.mb+"MB；支援 WebGPU 的裝置改下載 fp16 精準版約 "+m.webgpuMb+"MB、辨識快很多），只下載一次並快取，建議 Wi-Fi 先下載。對方英文最終一律以 base 校正為準；WASM 裝置會在背景另下載 tiny 草稿模型約 43MB 先出字。",null);
+  setModelStatus("第一次使用會下載語音模型：聽英文用英文專用 Whisper base.en、說中文用 Whisper base（各約 77MB；支援 WebGPU 的裝置各約 150MB、辨識快很多），只下載一次並快取，建議 Wi-Fi 先按預先下載。辨識一律等精準模型載入完成才開始，不用快速版代替。",null);
   var b=$("preloadBtn");b.disabled=false;b.textContent="⬇ 預先下載模型";
+}
+function modelStatusSummary(){
+  function part(kind,name){
+    var slot=modelSlots[kind];
+    if(slot.state==="ready")return name+" ✓（"+MODEL_INFO[kind].label+" · "+slot.backendLabel+"）";
+    if(slot.state==="loading")return name+" 下載中…";
+    if(slot.state==="failed")return name+" 下載失敗，可重試";
+    return name+" 尚未下載";
+  }
+  var bothReady=modelSlots.en.state==="ready"&&modelSlots.zh.state==="ready";
+  var anyLoading=modelSlots.en.state==="loading"||modelSlots.zh.state==="loading";
+  setModelStatus("語音模型："+part("en","英文")+" · "+part("zh","中文")+
+    "。已快取在本機，錄音後在本機辨識，聲音不會上傳。",bothReady?100:null);
+  if(bothReady)setTimeout(function(){$("modelBarWrap").classList.remove("on");},1200);
+  var b=$("preloadBtn");
+  b.disabled=bothReady||anyLoading;
+  b.textContent=bothReady?"✓ 語音模型已下載":(anyLoading?"⬇ 語音模型下載中…":"⬇ 預先下載模型");
+  if(canRecord&&(modelSlots.en.state==="ready"||modelSlots.zh.state==="ready")){
+    var gpu=modelSlots.en.backendKind==="webgpu"||modelSlots.zh.backendKind==="webgpu";
+    $("supTxt").textContent=gpu?"WebGPU 加速 · 本機辨識":"本機錄音轉文字";
+  }
 }
 function announceModel(msg,pct){
   setModelStatus(msg,pct);
@@ -995,8 +1075,8 @@ function progressHandler(label,silent){
     }
   };
 }
-function loadWasm(choice,silent){
-  var info=MODEL_INFO[choice];
+function loadWasm(kind,silent){
+  var info=MODEL_INFO[kind];
   return import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js")
   .then(function(mod){
     mod.env.allowLocalModels=false;
@@ -1012,8 +1092,8 @@ function loadWasm(choice,silent){
     });
   });
 }
-function loadWebGPU(choice){
-  var info=MODEL_INFO[choice];
+function loadWebGPU(kind){
+  var info=MODEL_INFO[kind];
   return import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js")
   .then(function(mod){
     mod.env.allowLocalModels=false;
@@ -1030,109 +1110,72 @@ function loadWebGPU(choice){
     });
   });
 }
-function loadMain(choice){
+function loadMain(kind){
+  var slot=modelSlots[kind];
   return checkWebGPU().then(function(has){
     if(has&&!forceWasm){
-      return loadWebGPU(choice).then(function(t){
-        backendKind="webgpu";backendLabel="WebGPU";return t;
+      return loadWebGPU(kind).then(function(t){
+        slot.backendKind="webgpu";slot.backendLabel="WebGPU";return t;
       }).catch(function(err){
-        if(window.console)console.warn("webgpu load failed, falling back to wasm",err);
+        if(window.console)console.warn("webgpu load failed, falling back to wasm",kind,err);
         forceWasm=true;
-        announceModel("WebGPU 模型載入失敗，改用 WASM 版（"+MODEL_INFO[choice].label+"，約 "+MODEL_INFO[choice].mb+"MB）…",0);
-        return loadWasm(choice,false).then(function(t){
-          backendKind="wasm";backendLabel="WASM";return t;
+        announceModel("WebGPU 模型載入失敗，改用 WASM 版（"+MODEL_INFO[kind].label+"，約 "+MODEL_INFO[kind].mb+"MB）…",0);
+        return loadWasm(kind,false).then(function(t){
+          slot.backendKind="wasm";slot.backendLabel="WASM";return t;
         });
       });
     }
-    return loadWasm(choice,false).then(function(t){
-      backendKind="wasm";backendLabel="WASM";return t;
+    return loadWasm(kind,false).then(function(t){
+      slot.backendKind="wasm";slot.backendLabel="WASM";return t;
     });
-  }).then(function(t){effectiveModel=choice;return t;});
+  }).then(function(t){
+    return{transcriber:t,kind:kind,label:MODEL_INFO[kind].label,
+      backendKind:slot.backendKind,backendLabel:slot.backendLabel};
+  });
 }
-function ensureTranscriber(){
-  if(transcriberPromise)return transcriberPromise;
-  modelState="loading";
-  var btn=$("preloadBtn");btn.disabled=true;btn.textContent="⬇ 語音模型下載中…";
-  announceModel("⬇ 準備語音模型（"+MODEL_INFO[modelChoice].label+"，第一次下載只一次，之後用快取）…",0);
-  var attempts=modelChoice==="base"?["base","tiny"]:["tiny"];
-  function tryNext(i){
-    if(i>=attempts.length)return Promise.reject(new Error("whisper load failed"));
-    if(i>0)announceModel("精準版模型載入失敗，改用快速版 Whisper tiny（約 43MB）…",0);
-    return loadMain(attempts[i]).catch(function(err){
-      if(window.console)console.warn("whisper load failed",attempts[i],err);
-      return tryNext(i+1);
-    });
-  }
-  transcriberPromise=tryNext(0).then(function(t){
-    modelState="ready";
-    setModelStatus("✓ 語音模型已就緒（"+MODEL_INFO[effectiveModel].label+" · "+backendLabel+"，已快取在本機）。錄音後在本機辨識，聲音不會上傳。",100);
-    setTimeout(function(){$("modelBarWrap").classList.remove("on");},1200);
-    btn.disabled=true;btn.textContent="✓ 語音模型已下載";
-    if(canRecord)$("supTxt").textContent=backendKind==="webgpu"?"WebGPU 加速 · 本機辨識":"本機錄音轉文字";
+/* Load (once) the precise model for this mode. Resolves only when that
+   model is fully ready; rejects on failure so the caller can offer the
+   system recogniser -- a faster/weaker model is never substituted. */
+function ensureTranscriber(mode){
+  var kind=modelKindFor(mode),slot=modelSlots[kind];
+  if(slot.promise)return slot.promise;
+  slot.state="loading";
+  announceModel("⬇ 準備語音模型（"+MODEL_INFO[kind].label+"，第一次下載只一次，之後用快取；載入完成才開始辨識）…",0);
+  modelStatusSummary();
+  slot.promise=loadMain(kind).then(function(bundle){
+    slot.state="ready";
+    modelStatusSummary();
     if(phase==="recording")setRecStatus("● 錄音中，語音模型已就緒，說完再按一次停止就會辨識進框框",true);
-    return t;
+    return bundle;
   }).catch(function(err){
-    modelState="failed";
-    setModelStatus("語音模型下載失敗（網路或瀏覽器限制）。錄音時會改用系統語音辨識，再不行就用鍵盤 🎤 聽寫；也可以按下方按鈕重試下載。",null);
-    btn.disabled=false;btn.textContent="↻ 重試下載語音模型";
+    slot.state="failed";slot.promise=null;
+    if(window.console)console.warn("whisper load failed",kind,err);
+    modelStatusSummary();
     throw err;
   });
-  return transcriberPromise;
-}
-/* Tiny draft model: only a preview on the slow WASM backend. Loaded in the
-   background during idle time so it never delays the first final result. */
-function ensureDraft(){
-  if(draftReady)return Promise.resolve(draftTranscriber);
-  if(draftPromise)return draftPromise;
-  if(effectiveModel==="tiny"&&transcriberPromise){
-    return transcriberPromise.then(function(t){
-      draftTranscriber=t;draftReady=true;return t;
-    });
-  }
-  draftPromise=loadWasm("tiny",true).then(function(t){
-    draftTranscriber=t;draftReady=true;
-    if(phase==="idle"&&modelState==="ready")
-      setModelStatus("✓ 語音模型已就緒（"+MODEL_INFO[effectiveModel].label+" · "+backendLabel+"）。草稿模型也備好了：聽英文時先出草稿、再以 base 校正為準。",null);
-    return t;
-  }).catch(function(err){
-    if(window.console)console.warn("draft model load failed",err);
-    draftPromise=null;return null;
-  });
-  return draftPromise;
-}
-function kickDraftBackground(){
-  if(backendKind==="webgpu")return; /* base is already fast there */
-  if(effectiveModel!=="base")return;
-  var tg=$("draftToggle");if(tg&&!tg.checked)return;
-  if(phase!=="idle")return;
-  ensureDraft();
+  return slot.promise;
 }
 /* One short dummy inference while idle so the first real utterance does not
    pay ONNX session warm-up (kernel compile / first-run allocation). */
-function warmUp(t){
-  if(!t||t._warmed||warmupPromise||phase!=="idle")return Promise.resolve();
-  t._warmed=true;
-  setModelStatus("✓ 語音模型已下載，暖機中（先跑一次空辨識，之後第一句就快）…",null);
-  warmupPromise=runWhisper(t,new Float32Array(16000),"him",1,true)
+function warmUp(bundle,mode){
+  var slot=modelSlots[bundle.kind];
+  if(!bundle||slot.warmed||warmupPromise||phase!=="idle")return Promise.resolve();
+  slot.warmed=true;
+  warmupPromise=runWhisper(bundle.transcriber,new Float32Array(16000),mode,1,true,bundle.backendKind)
     .catch(function(){})
-    .then(function(){
-      warmupPromise=null;
-      if(phase==="idle"&&modelState==="ready")
-        setModelStatus("✓ 語音模型已就緒並暖機完成（"+MODEL_INFO[effectiveModel].label+" · "+backendLabel+"，已快取在本機）。錄音後在本機辨識，聲音不會上傳。",null);
-    });
+    .then(function(){warmupPromise=null;});
   return warmupPromise;
 }
 $("preloadBtn").onclick=function(){
-  if(modelState==="ready"||modelState==="loading")return;
-  if(modelState==="failed"){transcriberPromise=null;modelState="idle";}
-  ensureTranscriber().then(function(t){
-    return warmUp(t);
-  }).then(function(){kickDraftBackground();}).catch(function(){});
+  /* English first (the flow starts by listening), then Chinese */
+  ensureTranscriber("him").then(function(bundle){
+    return warmUp(bundle,"him");
+  }).then(function(){
+    return ensureTranscriber("me");
+  }).then(function(bundle){
+    return warmUp(bundle,"me");
+  }).then(function(){modelStatusSummary();}).catch(function(){modelStatusSummary();});
 };
-$("modelSel").addEventListener("change",function(){
-  modelChoice=this.value;transcriberPromise=null;modelState="idle";effectiveModel="";
-  modelNote();
-});
 modelNote();
 
 function fmtTime(sec){sec=Math.max(0,Math.floor(sec));return Math.floor(sec/60)+":"+("0"+(sec%60)).slice(-2);}
@@ -1161,17 +1204,28 @@ function startRecording(mode){
     if(!recCtx)recCtx=new (window.AudioContext||window.webkitAudioContext)();
     if(recCtx.state==="suspended")recCtx.resume();
   }catch(e){recCtx=null;}
+  /* Raw capture on purpose: phone noise suppression / echo cancellation /
+     auto gain eat consonants (worst for a voice across the table) and
+     Whisper is trained on raw audio. No forced 16kHz either -- let the
+     device record at its native rate and resample after decoding. */
   navigator.mediaDevices.getUserMedia({audio:{
-    echoCancellation:{ideal:true},noiseSuppression:{ideal:true},autoGainControl:{ideal:true},
-    channelCount:{ideal:1},sampleRate:{ideal:16000}}})
+    echoCancellation:false,noiseSuppression:false,autoGainControl:false,
+    channelCount:{ideal:1}}})
+  .catch(function(err){
+    if(err&&(err.name==="OverconstrainedError"||err.name==="NotSupportedError"||err.name==="TypeError"))
+      return navigator.mediaDevices.getUserMedia({audio:true});
+    throw err;
+  })
   .then(function(stream){
     var mime=pickMime(),mr;
-    try{mr=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:96000}:{audioBitsPerSecond:96000});}
+    try{mr=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:128000}:{audioBitsPerSecond:128000});}
     catch(e){
       try{mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);}
       catch(e2){mr=new MediaRecorder(stream);}
     }
-    var r={mode:mode,stream:stream,mr:mr,chunks:[],startedAt:Date.now(),
+    var trackSettings=null;
+    try{var trk=stream.getAudioTracks()[0];if(trk&&trk.getSettings)trackSettings=trk.getSettings();}catch(e){}
+    var r={mode:mode,stream:stream,mr:mr,chunks:[],startedAt:Date.now(),trackSettings:trackSettings,
       base:(mode==="me")?zhInput.value.trim():"",peak:0,levels:[],raf:0,timer:0,
       analyser:null,source:null,discard:false};
     recorder=r;phase="recording";recording=mode;
@@ -1238,9 +1292,9 @@ function startRecording(mode){
       setStage("錄音中（自動偵測中／英）","說完再按一次大按鈕停止，文字會填入下方框框","聆聽中…",false);
       setTimeout(function(){$("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});},80);
     }
-    /* download/warm the model while the user is speaking, so stopping
-       feels fast; draft model only loads during idle time (see below) */
-    ensureTranscriber().catch(function(){});
+    /* download the precise model for this language while the user is
+       speaking, so stopping feels fast */
+    ensureTranscriber(mode).catch(function(){});
   })
   .catch(function(err){micDenied(mode,err);});
 }
@@ -1278,6 +1332,7 @@ function finishRecording(r){
 function noSpeech(mode,base,msg){
   if(mode==="him"){
     setStep(1,0);setStage("沒有錄到英文","",msg,false);
+    showStageTools(true);updateHimTools(true);
   }else{
     showCheck(true);zhInput.value=base||"";updateSendBtn();
     setStep(3,hasHeardEnglish?2:0);setRecStatus(msg,false);
@@ -1300,17 +1355,20 @@ function micDenied(mode,err){
     keyboardFallback(msg+"也可以先用鍵盤輸入："+KEYBOARD_HINT);
     $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});}
 }
-/* Adaptive VAD + loudness normalisation on 16kHz mono samples.
-   Returns the speech-only audio plus stats for the status line. */
+/* Speech prep on 16kHz mono samples. Deliberately conservative: only
+   head/tail silence beyond a generous pad is trimmed (low VAD threshold
+   so quiet word onsets/tails survive), internal pauses are kept intact
+   and segments are never spliced together -- splicing and aggressive
+   RMS normalisation with a limiter were distorting real recordings.
+   Gain is a single linear peak normalisation. altAudio is the full
+   untrimmed recording, used to re-check suspicious transcripts. */
 function prepSpeech(data){
   var totalSec=data.length/16000,i;
-  /* DC offset removal */
   var mean=0;for(i=0;i<data.length;i++)mean+=data[i];
   mean/=Math.max(1,data.length);
   var x=new Float32Array(data.length),peak=0;
   for(i=0;i<data.length;i++){x[i]=data[i]-mean;var a=Math.abs(x[i]);if(a>peak)peak=a;}
-  if(peak<0.012)return{audio:null,peak:peak,speechSec:0,totalSec:totalSec,removedSec:totalSec,quiet:true};
-  /* 10ms frame RMS */
+  if(peak<0.008)return{audio:null,peak:peak,speechSec:0,totalSec:totalSec,removedSec:totalSec,quiet:true};
   var frame=160,nF=Math.ceil(x.length/frame),rms=new Float32Array(nF);
   for(var f=0;f<nF;f++){
     var sum=0,n=Math.min(frame,x.length-f*frame);
@@ -1320,53 +1378,35 @@ function prepSpeech(data){
   var sorted=Array.prototype.slice.call(rms).sort(function(p,q){return p-q;});
   var noise=sorted[Math.floor(sorted.length*0.10)]||0;
   var loud=sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.98))]||peak;
-  var thr=Math.max(noise*4,loud*0.10,0.002);
-  /* speech segments, merging pauses shorter than 350ms */
-  var segs=[],cur=null;
-  for(f=0;f<nF;f++){
-    if(rms[f]>thr){if(!cur)cur={s:f,e:f};else cur.e=f;}
-    else if(cur&&f-cur.e>35){segs.push(cur);cur=null;}
-  }
-  if(cur)segs.push(cur);
-  /* drop isolated clicks (<80ms) when real speech exists elsewhere */
-  var speechFrames=0;
-  segs.forEach(function(s){speechFrames+=s.e-s.s+1;});
-  if(segs.length>1&&speechFrames>30)
-    segs=segs.filter(function(s){return s.e-s.s+1>=8;});
-  speechFrames=0;
-  segs.forEach(function(s){speechFrames+=s.e-s.s+1;});
+  var thr=Math.max(noise*3,loud*0.035,0.0012);
+  var first=-1,last=-1,speechFrames=0;
+  for(f=0;f<nF;f++)if(rms[f]>thr){if(first<0)first=f;last=f;speechFrames++;}
   var speechSec=speechFrames*frame/16000;
-  if(!segs.length||speechSec<0.30)
+  if(first<0||speechSec<0.25)
     return{audio:null,peak:peak,speechSec:speechSec,totalSec:totalSec,removedSec:totalSec,quiet:peak<0.08};
-  /* build output: 200ms pad around speech, internal silences over 800ms
-     compressed to 300ms so Whisper does not hallucinate in the gaps */
-  var pad=20,parts=[],prevEnd=-1;
-  segs.forEach(function(s,idx){
-    var start=Math.max(0,s.s-pad),end=Math.min(nF-1,s.e+pad);
-    if(idx>0){
-      var gap=start-prevEnd-1;
-      if(gap>50)start=end-(s.e-s.s)-pad; /* keep only 300ms of the gap */
-      if(start<=prevEnd)start=prevEnd+1;
-    }
-    if(end>=start){parts.push([start*frame,Math.min(x.length,(end+1)*frame)]);prevEnd=end;}
-  });
-  var outLen=0;parts.forEach(function(p){outLen+=p[1]-p[0];});
-  var out=new Float32Array(outLen),off=0;
-  parts.forEach(function(p){out.set(x.subarray(p[0],p[1]),off);off+=p[1]-p[0];});
-  /* RMS normalisation measured on speech frames only */
   var sSum=0,sN=0;
-  segs.forEach(function(s){
-    for(var j=s.s*frame;j<Math.min(x.length,(s.e+1)*frame);j++){sSum+=x[j]*x[j];sN++;}
-  });
-  var speechRms=Math.sqrt(sSum/Math.max(1,sN));
-  var gain=speechRms>0?Math.min(8,Math.max(0.3,0.11/speechRms)):1;
-  for(i=0;i<out.length;i++){
-    var y=out[i]*gain,ay=Math.abs(y);
-    if(ay>0.95)y=(y<0?-1:1)*(0.95+0.05*Math.tanh((ay-0.95)/0.05));
-    out[i]=y;
+  for(f=first;f<=last;f++)if(rms[f]>thr){
+    for(var j=f*frame;j<Math.min(x.length,(f+1)*frame);j++){sSum+=x[j]*x[j];sN++;}
   }
-  return{audio:out,peak:peak,speechRms:speechRms,speechSec:speechSec,
-    totalSec:totalSec,removedSec:Math.max(0,totalSec-out.length/16000),
+  var speechRms=Math.sqrt(sSum/Math.max(1,sN));
+  /* keep 500ms before the first speech frame and 600ms after the last */
+  var start=Math.max(0,first-50)*frame;
+  var end=Math.min(x.length,(Math.min(nF-1,last+60)+1)*frame);
+  var keptPeak=0;
+  for(i=start;i<end;i++){var a2=Math.abs(x[i]);if(a2>keptPeak)keptPeak=a2;}
+  var gain=keptPeak>0?Math.min(6,Math.max(0.6,0.85/keptPeak)):1;
+  var padN=3200; /* 200ms of silence at both ends, like Whisper training */
+  var out=new Float32Array(padN+(end-start)+padN);
+  for(i=start;i<end;i++)out[padN+(i-start)]=x[i]*gain;
+  var alt=null;
+  if(end-start<x.length-1600){
+    var fullGain=peak>0?Math.min(6,Math.max(0.6,0.85/peak)):1;
+    alt=new Float32Array(padN+x.length+padN);
+    for(i=0;i<x.length;i++)alt[padN+i]=x[i]*fullGain;
+  }
+  return{audio:out,altAudio:alt,peak:peak,speechRms:speechRms,noiseRms:noise,
+    speechSec:speechSec,totalSec:totalSec,
+    removedSec:Math.max(0,totalSec-(end-start)/16000),
     quiet:peak<0.08||speechRms<0.015};
 }
 function decodeTo16k(blob){
@@ -1378,9 +1418,19 @@ function decodeTo16k(blob){
       if(p&&p.then)p.then(resolve,reject);
     });
   }).then(function(buffer){
+    /* pick the loudest channel: a stereo downmix can halve or cancel a
+       voice that is mostly on one side */
+    var best=0,bestRms=-1;
+    for(var ch=0;ch<buffer.numberOfChannels;ch++){
+      var d=buffer.getChannelData(ch),sum=0,step=Math.max(1,Math.floor(d.length/20000));
+      for(var i=0;i<d.length;i+=step)sum+=d[i]*d[i];
+      if(sum>bestRms){bestRms=sum;best=ch;}
+    }
+    var mono=recCtx.createBuffer(1,buffer.length,buffer.sampleRate);
+    mono.getChannelData(0).set(buffer.getChannelData(best));
     var len=Math.max(1,Math.ceil(buffer.duration*16000));
     var offline=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,len,16000);
-    var src=offline.createBufferSource();src.buffer=buffer;
+    var src=offline.createBufferSource();src.buffer=mono;
     src.connect(offline.destination);src.start(0);
     return offline.startRendering();
   }).then(function(rendered){
@@ -1427,20 +1477,22 @@ function toTraditional(text){
     return openccConverter?openccConverter(text):text;
   }).catch(function(){return text;});
 }
-function runWhisper(transcriber,audio,mode,speechSec,isWarmup){
+function runWhisper(transcriber,audio,mode,speechSec,isWarmup,backendKind){
   var dur=audio.length/16000;
   var opts={
-    task:"transcribe",
     return_timestamps:false,
-    temperature:0,do_sample:false,num_beams:1,
-    repetition_penalty:1.12,no_repeat_ngram_size:4,
-    max_new_tokens:isWarmup?2:Math.max(48,Math.min(448,Math.ceil((speechSec||dur)*14)+16))
+    temperature:0,do_sample:false,
+    num_beams:isWarmup?1:(backendKind==="webgpu"?3:1),
+    max_new_tokens:isWarmup?2:Math.max(64,Math.min(448,Math.ceil((speechSec||dur)*20)+24))
   };
   /* chunking (with timestamp stitching) only past Whisper's 30s window;
-     VAD-compressed conversational turns almost always stay single-pass */
+     conversational turns almost always stay single-pass */
   if(dur>29){opts.chunk_length_s=30;opts.stride_length_s=5;}
-  if(mode==="me")opts.language="chinese";
-  else if(mode==="him")opts.language="english";
+  if(mode==="me"){opts.language="chinese";opts.task="transcribe";}
+  else if(mode==="auto"){opts.task="transcribe";}
+  /* mode "him" runs the English-only base.en model: it has no language or
+     task tokens in its vocabulary, so passing language/task would throw.
+     English is forced by the model itself. */
   var t0=Date.now();
   var run=function(){return transcriber(audio,opts);};
   var p=warmupPromise&&!isWarmup?warmupPromise.then(run):run();
@@ -1466,7 +1518,8 @@ function fallbackAfterModelFail(mode,base){
   }else if(mode==="him"){
     setStep(1,0);
     setStage("語音模型載入失敗","","請檢查網路後再試，或開右上角「工具」打字翻譯。",false);
-    showErr("語音模型下載失敗，這個瀏覽器也沒有系統語音辨識。請檢查網路（模型約 43–150MB，建議 Wi-Fi）後再試。");
+    showStageTools(true);updateHimTools(true);
+    showErr("語音模型下載失敗，這個瀏覽器也沒有系統語音辨識。請檢查網路（模型約 77–150MB，建議 Wi-Fi）後再試。");
   }else{
     showCheck(true);zhInput.value=base||"";updateSendBtn();setStep(3,hasHeardEnglish?2:0);
     setStage("改用鍵盤麥克風輸入","","點下方框框，再點鍵盤上的 🎤 說中文，字會直接打進來。",false);
@@ -1474,23 +1527,57 @@ function fallbackAfterModelFail(mode,base){
     $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});
   }
 }
+/* Suspicious-transcript detection for the verification re-run, and the
+   confidence level shown with every result. Whisper's pipeline exposes
+   no calibrated confidence, so instead of inventing a percentage the
+   level is derived from plausibility (empty output, Chinese leaking
+   into English mode, far too few words for the speech length, a word
+   loop), capture quality, and whether the verification re-run agreed. */
+function cjkCount(t){return (t.match(/[\u4e00-\u9fff]/g)||[]).length;}
+function normTranscript(t){
+  return (t||"").toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g," ").trim();
+}
+function isSuspicious(text,mode,speechSec){
+  if(!text)return true;
+  if(mode!=="him")return false;
+  if(cjkCount(text)>0)return true;
+  var words=text.split(/\s+/).filter(Boolean);
+  if(words.length<=2&&speechSec>=2.5)return true;
+  if(speechSec>=3.5&&words.length/speechSec<0.75)return true;
+  if(words.length>=6){
+    var seen={},uniq=0;
+    words.forEach(function(w){var k=w.toLowerCase();if(!seen[k]){seen[k]=1;uniq++;}});
+    if(uniq/words.length<0.4)return true;
+  }
+  return false;
+}
+function transcriptScore(text,mode,speechSec){
+  if(!text)return -999;
+  var words=text.split(/\s+/).filter(Boolean);
+  var score=0;
+  score-=cjkCount(text)*30;
+  if(mode==="him"){
+    var expected=Math.max(1,speechSec*2.1);
+    score-=Math.abs(words.length-expected)*2;
+    if(words.length<=2&&speechSec>=2.5)score-=20;
+  }else score+=Math.min(20,text.length);
+  return score;
+}
 function processAudio(blob,r){
   var token=++transcribeToken,mode=r.mode,base=r.base,started=Date.now(),label="";
+  storeOriginal(blob,mode);
   phase="transcribing";recording=mode;setMicUI();setPerf("");
   function status(msg){
     label=msg;
     if(mode==="him"){
-      if($("stage").getAttribute("data-draft")==="1"){
-        /* keep the draft English visible while base correction runs */
-        stageWho.textContent="草稿（tiny）· "+msg.replace(/^⏳ /,"");
-      }else{
-        stageWho.textContent="第 1 步 · 辨識他說的英文";stageOrig.textContent=msg;
-      }
-    }
-    else{setRecStatus(msg,true);
+      stageWho.textContent="第 1 步 · 辨識他說的英文";stageOrig.textContent=msg;
+    }else{setRecStatus(msg,true);
       stageWho.textContent="第 3 步 · 辨識中";stageOrig.textContent="辨識完成文字會填入下方核對區";}
   }
-  status(modelState==="ready"?"⏳ 辨識中（本機 Whisper 運算）…":"⏳ 辨識準備中，語音模型下載完成就開始辨識…");
+  var kind=modelKindFor(mode),slot=modelSlots[kind];
+  status(slot.state==="ready"
+    ?"⏳ 辨識中（"+MODEL_INFO[kind].label+"，本機運算）…"
+    :"⏳ 等精準模型（"+MODEL_INFO[kind].label+"）載入完成才辨識，不用快速版代替…");
   stageBig.textContent="辨識中…";stageBig.classList.remove("lat");
   var iv=setInterval(function(){
     if(token!==transcribeToken){clearInterval(iv);return;}
@@ -1498,90 +1585,90 @@ function processAudio(blob,r){
     if(sec>=0.6)status(label.replace(/（已等 [\d.]+ 秒）$/,"")+"（已等 "+sec.toFixed(1)+" 秒）");
   },200);
   function done(){clearInterval(iv);phase="idle";recording=null;setMicUI();}
-  var dec=null,inferMs=0,draftMs=0,usedDraft=false;
+  var dec=null,inferMs=0,bundleUsed=null,verifyNote="";
+  function confidenceLabel(text){
+    if(!text||isSuspicious(text,mode,dec.speechSec))return "低，建議重錄";
+    var noisy=dec.noiseRms&&dec.speechRms&&dec.speechRms/dec.noiseRms<6;
+    if(dec.quiet||noisy||verifyNote.indexOf("保留第一版")>=0)return "中";
+    return "高";
+  }
+  function perfText(text){
+    var totalWait=(Date.now()-started)/1000;
+    var quality=dec.quiet?"收音偏小（已放大，靠近一點更準）"
+      :(dec.noiseRms&&dec.speechRms&&dec.speechRms/dec.noiseRms<6?"收音噪聲較大":"收音良好");
+    var ts=r.trackSettings;
+    var procNote=(ts&&(ts.echoCancellation||ts.noiseSuppression))
+      ?" · 裝置仍開啟降噪/回音消除":"";
+    return "✓ 辨識完成 · 辨識 "+(inferMs/1000).toFixed(1)+" 秒"+
+      (totalWait>inferMs/1000+1.5?"（含模型準備共等 "+totalWait.toFixed(1)+" 秒）":"")+
+      " · "+(bundleUsed?bundleUsed.label:MODEL_INFO[kind].label)+
+      (bundleUsed?" · "+bundleUsed.backendLabel:"")+
+      " · 語音 "+dec.speechSec.toFixed(1)+" 秒 · "+quality+
+      " · 可信度 "+confidenceLabel(text)+"（依收音與複核）"+verifyNote+procNote;
+  }
   decodeTo16k(blob).then(function(d){
     dec=d;
     if(token!==transcribeToken)return null;
-    if(!dec.audio){done();noSpeech(mode,base,"幾乎沒有收到聲音（音量太小）。再按一次大按鈕，靠近手機說完整一句，看到音量條在動再停止。");return null;}
-    return ensureTranscriber();
-  }).then(function(transcriber){
-    if(!transcriber||token!==transcribeToken)return null;
-    var tg=$("draftToggle");
-    var useDraft=mode==="him"&&effectiveModel==="base"&&backendKind!=="webgpu"&&
-      draftReady&&draftTranscriber&&(!tg||tg.checked)&&dec.speechSec>=3.5;
-    var chain=Promise.resolve(null);
-    if(useDraft){
-      usedDraft=true;
-      status("⏳ 草稿辨識中（tiny 先出字，base 校正中…）");
-      chain=runWhisper(draftTranscriber,dec.audio,mode,dec.speechSec,false)
-        .then(function(dres){
-          draftMs=dres.ms;inferMs+=dres.ms;
-          if(token!==transcribeToken||!dres.text)return;
-          /* draft is preview only: no translation/history until base
-             correction replaces it */
-          setStageMode("him");
-          $("stage").setAttribute("data-draft","1");
-          stageWho.textContent="草稿（tiny）· base 校正中，最終以校正版為準";
-          stageOrig.textContent=dres.text;
-          stageBig.textContent="⏳ base 校正中…";
-          stageBig.classList.remove("lat");
-          setPerf("草稿用時 "+(draftMs/1000).toFixed(1)+" 秒 · base 校正中…");
-        }).catch(function(err){
-          if(window.console)console.warn("draft inference failed",err);
-        });
+    if(!dec.audio){done();setPerf("");
+      noSpeech(mode,base,"幾乎沒有收到聲音（音量太小）。可以先按「重聽原音」確認收音，再靠近手機說完整一句，看到音量條在動再停止。");return null;}
+    /* recognition starts only once the precise model for this language
+       has fully loaded -- never a faster stand-in */
+    return ensureTranscriber(mode);
+  }).then(function(bundle){
+    if(!bundle||token!==transcribeToken)return null;
+    bundleUsed=bundle;
+    status("⏳ 辨識中（"+bundle.label+" · "+bundle.backendLabel+"，聲音不上傳）…");
+    stageBig.textContent="辨識中…";
+    function runOnce(audio,b){
+      return runWhisper(b.transcriber,audio,mode,dec.speechSec,false,b.backendKind)
+        .then(function(res){inferMs+=res.ms;return res.text;});
     }
-    return chain.then(function(){
-      if(token!==transcribeToken)return null;
-      status(usedDraft?"⏳ base 校正中（準確版辨識）…"
-        :"⏳ 辨識中（"+MODEL_INFO[effectiveModel].label+" · "+backendLabel+"，聲音不上傳）…");
-      if(!usedDraft)stageBig.textContent="辨識中…";
-      return runWhisper(transcriber,dec.audio,mode,dec.speechSec,false)
-        .then(function(res){inferMs+=res.ms;return res.text;})
-        .catch(function(err){
-          if(window.console)console.warn("inference failed",effectiveModel,backendKind,err);
-          if(backendKind==="webgpu"&&!forceWasm){
-            /* WebGPU session died mid-inference: reload the same model on
-               WASM and retry once rather than dropping accuracy */
-            status("WebGPU 辨識失敗，改用 WASM 版重新辨識…");
-            forceWasm=true;transcriberPromise=null;modelState="idle";
-            return ensureTranscriber().then(function(t2){
-              return runWhisper(t2,dec.audio,mode,dec.speechSec,false)
-                .then(function(res){inferMs+=res.ms;return res.text;});
-            });
-          }
-          if(effectiveModel!=="base")throw err;
-          status("精準版辨識失敗，改用快速版再辨識一次…");
-          transcriberPromise=null;modelState="idle";modelChoice="tiny";$("modelSel").value="tiny";
-          return ensureTranscriber().then(function(t2){
-            return runWhisper(t2,dec.audio,mode,dec.speechSec,false)
-              .then(function(res){inferMs+=res.ms;return res.text;});
-          });
+    return runOnce(dec.audio,bundle).catch(function(err){
+      if(window.console)console.warn("inference failed",bundle.label,bundle.backendKind,err);
+      if(bundle.backendKind==="webgpu"&&!forceWasm){
+        /* WebGPU session died mid-inference: reload the SAME precise
+           model on WASM and retry, rather than dropping accuracy */
+        status("WebGPU 辨識失敗，改用 WASM 版同模型重新辨識…");
+        forceWasm=true;slot.state="idle";slot.promise=null;slot.warmed=false;
+        return ensureTranscriber(mode).then(function(b2){
+          bundleUsed=b2;return runOnce(dec.audio,b2);
         });
+      }
+      throw err;
+    }).then(function(text){
+      var vt=$("verifyToggle");
+      var needVerify=dec.altAudio&&(!vt||vt.checked)&&isSuspicious(text,mode,dec.speechSec);
+      if(!needVerify||token!==transcribeToken)return text;
+      status("⏳ 這句辨識可疑，用完整原音複核中（同模型再跑一次）…");
+      return runOnce(dec.altAudio,bundleUsed).then(function(altText){
+        if(normTranscript(altText)===normTranscript(text)){
+          verifyNote=" · 複核一致";return text;
+        }
+        if(transcriptScore(altText,mode,dec.speechSec)>transcriptScore(text,mode,dec.speechSec)){
+          verifyNote=" · 複核後採用完整原音版";return altText;
+        }
+        verifyNote=" · 複核後保留第一版";return text;
+      }).catch(function(){return text;});
     });
   }).then(function(text){
     if(text==null||token!==transcribeToken)return;
     return toTraditional(text).then(function(tw){
       if(token!==transcribeToken)return;
       done();
-      $("stage").removeAttribute("data-draft");
-      if(!tw){setPerf("");noSpeech(mode,base,"這段錄音辨識不出文字。再按一次大按鈕，靠近手機、說慢一點試試，或點下方框框用鍵盤 🎤 說。");return;}
-      var totalWait=(Date.now()-started)/1000;
-      var perf="✓ "+(usedDraft?"base 校正完成":"辨識完成")+" · 辨識 "+(inferMs/1000).toFixed(1)+" 秒"+
-        (totalWait>inferMs/1000+1.5?"（含模型準備共等 "+totalWait.toFixed(1)+" 秒）":"")+
-        " · "+MODEL_INFO[effectiveModel].label+" · "+backendLabel+
-        " · 語音 "+dec.speechSec.toFixed(1)+" 秒"+
-        (dec.removedSec>=0.5?" · 已去除靜音 "+dec.removedSec.toFixed(1)+" 秒":"")+
-        (dec.quiet?" · 聲音偏小已自動放大，靠近一點更準":"");
+      if(!tw){setPerf(perfText(tw));
+        noSpeech(mode,base,"這段錄音辨識不出文字。可以先按「重聽原音」確認有沒有錄到聲音，再靠近手機、說慢一點重錄，或點下方框框用鍵盤 🎤 說。");return;}
+      if(mode==="him"&&cjkCount(tw)>tw.replace(/\s/g,"").length*0.3){
+        setPerf(perfText(tw));
+        noSpeech(mode,base,"這段英文被辨識成中文了，代表收音太小、太遠或太吵。請按「重聽原音」確認，靠近手機再重錄一次。");return;
+      }
+      var perf=perfText(tw);
       deliverTranscript(mode,base,tw);
       setPerf(perf);
-      /* idle window while the user reads: fetch the draft model for the
-         next utterance so it never delays a final result */
-      setTimeout(kickDraftBackground,600);
     });
   }).catch(function(err){
     if(token!==transcribeToken)return;
     if(window.console)console.warn("transcription failed",err);
-    done();$("stage").removeAttribute("data-draft");setPerf("");
+    done();setPerf("");
     fallbackAfterModelFail(mode,base);
   });
 }
@@ -1701,6 +1788,7 @@ function finalizeSession(s){
     if(text)handleEnglish(text);
     else{setStep(1,0);
       setStage("沒有聽到英文","","再按一次「聽他說英文」，請對方靠近手機說。",false);
+      showStageTools(true);updateHimTools(true);
       if(s.fallback)showErr(s.fallbackMsg||"麥克風無法使用，請檢查瀏覽器麥克風權限；iPhone 請用 Safari 開啟。");}
   }else{ /* auto */
     if(!text){setStep(1,0);showCheck(false);
