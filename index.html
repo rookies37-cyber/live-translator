@@ -1,0 +1,1767 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>即時翻譯對話</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Sora:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9eef5; --card:#ffffff; --card2:#f4f7fb; --ink:#14202e; --sub:#5c6d7f; --line:#dde5ee;
+  --me:#0aa6a0; --me2:#0677c9; --him:#ff7a45; --him2:#f43f6e;
+  --me-soft:#e2f5f4; --him-soft:#ffece4; --shadow:0 10px 30px rgba(20,40,70,.10),0 2px 8px rgba(20,40,70,.06);
+  --radius:22px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0b1220;--card:#141e30;--card2:#1a2740;--ink:#eaf1f8;--sub:#9db0c4;--line:#26364f;
+    --me-soft:#0d2f33;--him-soft:#3a2018;--shadow:0 12px 32px rgba(0,0,0,.45);}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:
+  radial-gradient(700px 380px at 8% -60px,rgba(10,166,160,.20),transparent 60%),
+  radial-gradient(700px 380px at 95% -40px,rgba(244,63,110,.16),transparent 60%),var(--bg);
+  color:var(--ink);font-family:"Noto Sans TC",system-ui,sans-serif;
+  padding:14px 14px max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+.wrap{max-width:780px;margin:0 auto}
+button{font-family:inherit;cursor:pointer;border:0;min-height:40px}
+button:active{transform:scale(.97)}
+/* header */
+.top{display:flex;align-items:center;gap:10px;margin:4px 2px 12px}
+.top h1{font-size:21px;font-weight:900;margin:0;letter-spacing:.02em}
+.top h1 .en{font-family:Sora,sans-serif;background:linear-gradient(90deg,var(--me),var(--me2),var(--him2));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{margin-left:auto;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--card);
+  box-shadow:var(--shadow);color:var(--sub);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.18)}
+.dot.bad{background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.18)}
+/* stage */
+.stage{background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:20px 20px 16px;position:relative;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;
+  background:linear-gradient(90deg,var(--me),var(--me2) 45%,var(--him) 75%,var(--him2))}
+.stage .who{font-size:12.5px;font-weight:800;letter-spacing:.14em;color:var(--sub);text-transform:uppercase}
+.stage .orig{font-size:16px;color:var(--sub);margin-top:6px;min-height:22px;line-height:1.5;word-break:break-word}
+.stage .big{font-size:clamp(28px,7vw,42px);font-weight:900;line-height:1.3;margin-top:4px;word-break:break-word;min-height:52px}
+.stage .big.lat{font-family:Sora,"Noto Sans TC",sans-serif;letter-spacing:-.01em}
+.stage .hint{color:var(--sub);font-size:14.5px;line-height:1.7}
+.stage .hint b{color:var(--ink)}
+.stage-tools{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.tool{padding:9px 16px;border-radius:999px;background:var(--card2);color:var(--ink);font-weight:700;font-size:14px;border:1px solid var(--line)}
+.tool.primary{background:linear-gradient(135deg,var(--me),var(--me2));color:#fff;border:0}
+.tool:disabled{opacity:.45;cursor:default}
+/* waveform */
+.wave{display:none;align-items:center;gap:4px;height:44px;margin-top:10px}
+.wave.on{display:flex}
+.wave i{flex:1;border-radius:99px;background:linear-gradient(180deg,var(--me),var(--me2));height:18%;animation:wv .9s ease-in-out infinite}
+.wave.him i{background:linear-gradient(180deg,var(--him),var(--him2))}
+@keyframes wv{0%,100%{height:14%}50%{height:96%}}
+@media (prefers-reduced-motion:reduce){.wave i{animation:none;height:45%}}
+/* mic buttons */
+.mics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.mic{border-radius:26px;padding:20px 12px 16px;color:#fff;text-align:center;box-shadow:var(--shadow);
+  transition:transform .15s;position:relative;overflow:hidden}
+.mic .ic{font-size:40px;line-height:1;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
+.mic .t{font-size:20px;font-weight:900;margin-top:8px}
+.mic .s{font-size:12.5px;opacity:.92;margin-top:3px;font-weight:500}
+.mic.me{background:linear-gradient(150deg,#12c2b8,var(--me2))}
+.mic.him{background:linear-gradient(150deg,#ffa03d,var(--him2))}
+.mic.rec{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(244,63,110,.45)}50%{box-shadow:0 0 0 16px rgba(244,63,110,0)}}
+.mic:disabled{opacity:.55}
+.mics.single{grid-template-columns:1fr}
+/* check / edit zone */
+.panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.panel h2{font-size:15px;font-weight:900;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.panel h2 .tag{font-size:11px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--me),var(--me2));
+  padding:3px 9px;border-radius:999px;letter-spacing:.08em}
+.panel .desc{font-size:13px;color:var(--sub);margin:0 0 10px;line-height:1.6}
+textarea,input[type=text]{width:100%;border:1.5px solid var(--line);background:var(--card2);color:var(--ink);
+  border-radius:16px;padding:13px 15px;font-size:18px;font-family:inherit;line-height:1.55;resize:vertical}
+textarea:focus,input[type=text]:focus{outline:2px solid var(--me);border-color:transparent}
+.row{display:flex;gap:9px;margin-top:11px;flex-wrap:wrap}
+.btn{flex:1;padding:13px 10px;border-radius:16px;font-size:15.5px;font-weight:800;background:var(--card2);
+  color:var(--ink);border:1px solid var(--line);min-width:96px}
+.btn.send{flex:2.2;background:linear-gradient(135deg,#12c2b8,var(--me2));color:#fff;border:0;font-size:17px;
+  box-shadow:0 8px 20px rgba(6,119,201,.35)}
+.btn:disabled{opacity:.45}
+/* suggestions */
+.sugs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.sugs{grid-template-columns:1fr}}
+.sug{text-align:left;background:var(--him-soft);border:1.5px solid transparent;border-radius:18px;padding:13px 15px;color:var(--ink)}
+.sug:hover{border-color:var(--him)}
+.sug .zh{font-size:16.5px;font-weight:800;line-height:1.45}
+.sug .en{font-size:13.5px;color:var(--sub);margin-top:3px;line-height:1.45;font-family:Sora,"Noto Sans TC",sans-serif}
+.sug .say{font-size:11.5px;font-weight:800;color:var(--him2);margin-top:7px;letter-spacing:.06em}
+/* quick phrases */
+.tabs{display:flex;gap:7px;flex-wrap:wrap;padding-bottom:8px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:8px 15px;border-radius:999px;background:var(--card2);border:1px solid var(--line);
+  font-weight:700;font-size:14px;color:var(--sub)}
+.tab.on{background:var(--ink);color:var(--bg);border-color:transparent}
+.phrases{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+@media(max-width:560px){.phrases{grid-template-columns:1fr}}
+.phrase{text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:11px 14px;color:var(--ink)}
+.phrase .zh{font-size:15.5px;font-weight:700}
+.phrase .en{font-size:12.5px;color:var(--sub);margin-top:2px;font-family:Sora,"Noto Sans TC",sans-serif}
+/* settings */
+.sets{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.set{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;color:var(--sub);cursor:pointer;padding:6px 0}
+.set input{width:20px;height:20px;accent-color:var(--me)}
+.set select{font:inherit;font-size:13.5px;padding:7px 9px;border-radius:10px;border:1px solid var(--line);
+  background:var(--card2);color:var(--ink);max-width:180px}
+.set input[type=range]{width:110px;accent-color:var(--me)}
+/* chatLog */
+.hist{display:flex;flex-direction:column;gap:10px}
+.bubble{max-width:88%;padding:12px 16px;border-radius:20px;line-height:1.55;box-shadow:0 3px 10px rgba(20,40,70,.07)}
+.bubble.me{align-self:flex-end;background:linear-gradient(150deg,#12c2b8,var(--me2));color:#fff;border-bottom-right-radius:6px}
+.bubble.him{align-self:flex-start;background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:6px}
+.bubble .o{font-size:13px;opacity:.8}
+.bubble .tr{font-size:17px;font-weight:800;margin-top:2px}
+.bubble .acts{margin-top:7px;display:flex;gap:6px}
+.bubble .acts button{font-size:12px;font-weight:800;padding:5px 12px;border-radius:999px;min-height:30px;
+  background:rgba(127,150,175,.18);color:inherit}
+.empty{color:var(--sub);font-size:14px;text-align:center;padding:14px 0}
+.note{font-size:12.5px;color:var(--sub);line-height:1.75;margin:14px 4px 6px}
+.err{background:#fff3e0;color:#8a5200;border:1px solid #ffd9a0;border-radius:14px;padding:11px 14px;
+  font-size:14px;font-weight:600;margin-top:12px;display:none;line-height:1.6}
+@media (prefers-color-scheme:dark){.err{background:#3a2a10;color:#ffcf87;border-color:#6b4d16}}
+.err.on{display:block}
+.spin{display:inline-block;width:15px;height:15px;border:2.5px solid var(--line);border-top-color:var(--me);
+  border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:7px}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* ---- simplified single-flow layout ---- */
+.top{margin:2px 2px 10px}
+.top h1{font-size:19px}
+.pill{padding:6px 10px}
+.menu-btn{flex:none;padding:9px 15px;border-radius:999px;background:var(--ink);color:var(--bg);
+  font-weight:800;font-size:14px;box-shadow:var(--shadow)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0 0 12px;padding:0}
+.steps li{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;
+  font-size:12.5px;font-weight:700;color:var(--sub);position:relative;padding-top:2px}
+.steps li::before{content:"";position:absolute;top:15px;left:calc(-50% + 17px);right:calc(50% + 17px);
+  height:2.5px;border-radius:99px;background:var(--line)}
+.steps li:first-child::before{display:none}
+.steps .n{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1;
+  background:var(--card);border:2px solid var(--line);color:var(--sub);font-size:13px;font-weight:900;
+  font-family:Sora,sans-serif;transition:all .25s}
+.steps li.done{color:var(--me)}
+.steps li.done .n{background:var(--me);border-color:var(--me);color:#fff}
+.steps li.done::before{background:var(--me)}
+.steps li.now{color:var(--ink)}
+.steps li.now .n{background:linear-gradient(135deg,var(--him),var(--him2));border-color:transparent;color:#fff;
+  box-shadow:0 5px 14px rgba(244,63,110,.4);transform:scale(1.14)}
+.stage{min-height:156px;display:flex;flex-direction:column}
+.stage .big{flex:1;display:flex;align-items:center}
+.stage .big .hint{font-size:16px}
+.stage-tools{display:none}
+.stage-tools.on{display:flex}
+.mics{margin-top:12px}
+.mic{padding:20px 10px 16px;border-radius:28px}
+.mic .ic{font-size:42px}
+.mic .t{font-size:21px}
+.mic:disabled{opacity:.38;filter:saturate(.4)}
+.mic.rec .s{font-weight:800}
+.mic .s{font-size:12px;line-height:1.5}
+#checkPanel{display:block;border:2px solid var(--line);transition:border-color .25s}
+#checkPanel.on{border-color:var(--me);animation:pop .3s ease}
+#checkPanel.recording{border-color:var(--him2);box-shadow:0 0 0 4px rgba(244,63,110,.16),var(--shadow)}
+#zhInput{font-size:20px;font-weight:700;min-height:78px}
+#recStatus{font-size:13.5px;font-weight:700;color:var(--sub);line-height:1.6;margin:0 0 9px;min-height:22px}
+#recStatus.live{color:var(--him2)}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#checkPanel.on{animation:none}.steps .n{transition:none}}
+#checkPanel .row{display:grid;grid-template-columns:1fr 1fr}
+#sendBtn{width:100%;margin-top:11px;padding:18px 10px;font-size:19px;border-radius:18px}
+#sendBtn:disabled{opacity:.45;box-shadow:none}
+#modelBox{margin-top:13px;border-top:1px dashed var(--line);padding-top:11px}
+#modelStatus{font-size:12.5px;color:var(--sub);line-height:1.65;margin:0}
+#modelBarWrap{display:none;height:9px;border-radius:99px;background:var(--card2);border:1px solid var(--line);overflow:hidden;margin:8px 0 4px}
+#modelBarWrap.on{display:block}
+#modelBar{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--me),var(--me2));transition:width .3s}
+#preloadBtn{margin-top:9px;padding:10px 16px;border-radius:999px;background:var(--card2);color:var(--ink);
+  font-weight:800;font-size:13.5px;border:1px solid var(--line)}
+#preloadBtn:disabled{opacity:.5}
+#sugPanel{padding:14px 16px}
+#sugPanel h2{font-size:14px}
+.sugs{grid-template-columns:1fr 1fr}
+@media(max-width:560px){.sugs{grid-template-columns:1fr 1fr}}
+.sug{padding:12px 13px}
+.sug .zh{font-size:15.5px}
+.sug .en{font-size:12.5px}
+/* drawer (quick phrases / typing / settings / history) */
+.drawer-overlay{position:fixed;inset:0;background:rgba(10,20,35,.45);opacity:0;pointer-events:none;
+  transition:opacity .3s;z-index:40}
+.drawer-overlay.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(430px,94vw);z-index:41;background:var(--bg);
+  transform:translateX(106%);visibility:hidden;transition:transform .32s ease,visibility .32s;
+  display:flex;flex-direction:column;box-shadow:-16px 0 44px rgba(10,25,45,.28)}
+.drawer.open{transform:none;visibility:visible}
+@media (prefers-reduced-motion:reduce){.drawer,.drawer-overlay{transition:none}}
+.drawer-head{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}
+.drawer-head h2{font-size:18px;font-weight:900;margin:0}
+.drawer-head p{margin:2px 0 0;font-size:12.5px;color:var(--sub)}
+.drawer-close{margin-left:auto;width:42px;height:42px;border-radius:50%;background:var(--card);
+  color:var(--ink);font-size:17px;font-weight:900;box-shadow:var(--shadow);flex:none}
+.drawer-body{overflow-y:auto;padding:4px 16px max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  padding-bottom:max(22px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.drawer .panel{margin-top:12px}
+.drawer .phrases{grid-template-columns:1fr}
+.drawer .sets{flex-direction:column;align-items:flex-start;gap:2px}
+.drawer .bubble{max-width:94%}
+body.drawer-open{overflow:hidden}
+@media(max-width:420px){.pill{display:none}.mic .t{font-size:18.5px}}
+
+/* ---- one-screen layout: everything visible, no page scroll ---- */
+html,body{height:100%}
+body{height:100dvh;overflow:hidden;padding:10px 12px max(10px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.wrap{height:100%;display:flex;flex-direction:column;gap:8px}
+.top{margin:0;gap:8px;flex:none}
+.top h1{font-size:16px}
+.pill{font-size:11px;padding:4px 9px}
+.menu-btn{padding:6px 13px;font-size:13px}
+.steps{margin:0;flex:none}
+.steps li{font-size:11.5px;gap:3px;flex-direction:row;justify-content:center}
+.steps li::before{top:10px;left:calc(-50% + 34px);right:calc(50% + 34px)}
+.steps .n{width:20px;height:20px;font-size:11px;border-width:1.5px}
+.stage{flex:1 1 auto;min-height:92px;padding:14px 16px 10px;border-radius:24px}
+.stage .who{font-size:11.5px;letter-spacing:.1em}
+.stage .orig{font-size:14px;margin-top:3px;min-height:19px;line-height:1.4;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.stage .big{font-size:clamp(23px,6.2vw,38px);line-height:1.28;min-height:0;overflow-y:auto}
+.stage .big .hint{font-size:15px;line-height:1.6}
+.wave{height:30px;margin-top:6px}
+.stage-tools{margin-top:8px}
+.tool{padding:7px 13px;font-size:13px}
+.err{margin-top:8px;padding:8px 11px;font-size:13px}
+.mics{margin-top:0;gap:10px;flex:none}
+.mic{padding:13px 8px 11px;border-radius:24px}
+.mic .ic{font-size:31px}
+.mic .t{font-size:19px;margin-top:5px}
+.mic .s{font-size:11.5px;margin-top:2px}
+.panel{margin-top:0;padding:12px 14px;flex:none}
+.panel h2{font-size:14px}
+#checkPanel .desc{display:none}
+#recStatus{font-size:12.5px;min-height:19px;margin:2px 0 7px;line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#zhInput{font-size:18px;min-height:54px;padding:10px 13px}
+#sendBtn{margin-top:8px;padding:14px 10px;font-size:17.5px;border-radius:16px}
+#modelBox{margin-top:9px;padding-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#modelStatus{font-size:11.5px;line-height:1.5;flex:1 1 220px}
+#modelBarWrap{flex:1 1 100%;margin:2px 0 0}
+#preloadBtn{margin-top:0;padding:8px 13px;font-size:12.5px;flex:none}
+#sugPanel{padding:11px 14px}
+#sugPanel h2{font-size:13.5px}
+#sugDesc{font-size:12px;margin:2px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug{padding:10px 12px;border-radius:15px}
+.sug .zh{font-size:15px;line-height:1.35}
+.sug .en{font-size:12px;margin-top:2px;line-height:1.35}
+.sug .say{font-size:11px;margin-top:4px}
+@media(max-height:680px){
+  .steps li{font-size:11px}
+  .stage{min-height:76px;padding:11px 14px 8px}
+  .stage .big{font-size:clamp(20px,5.6vw,30px)}
+  .mic{padding:9px 8px 8px}
+  .mic .ic{font-size:25px}
+  .mic .t{font-size:17px;margin-top:3px}
+  #zhInput{min-height:44px;font-size:16.5px}
+  #sendBtn{padding:11px 10px;font-size:16px}
+  #modelStatus{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .sug .en{display:none}
+  .sug{padding:8px 11px}
+}
+@media(max-height:560px){
+  .steps{display:none}
+  #modelBox{display:none}
+  #sugDesc{display:none}
+  .mic .s{display:none}
+  .stage{min-height:64px}
+}
+
+
+/* ---- tighter phone fit (one screen at 390x844 and shorter) ---- */
+.stage .orig:empty{display:none}
+.stage .big{align-items:flex-start;padding-top:4px}
+@media(max-width:560px){
+  body{padding:8px 10px max(8px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .wrap{gap:7px}
+  .top h1{font-size:15px}
+  .menu-btn{padding:5px 12px;font-size:12.5px;min-height:34px}
+  .steps li{font-size:11px}
+  .steps .n{width:18px;height:18px;font-size:10.5px}
+  .steps li::before{top:9px}
+  .stage{min-height:82px;padding:11px 14px 8px;border-radius:20px}
+  .stage .who{font-size:11px}
+  .stage .orig{font-size:13px;min-height:0}
+  .stage .big{font-size:clamp(21px,5.8vw,30px)}
+  .stage .big .hint{font-size:14.5px;line-height:1.55}
+  .mic{padding:10px 8px 9px;border-radius:20px}
+  .mic .ic{font-size:26px}
+  .mic .t{font-size:17.5px;margin-top:4px}
+  .mic .s{font-size:11px}
+  .panel{padding:10px 12px;border-radius:18px}
+  .panel h2{font-size:13.5px}
+  .panel h2 .tag{font-size:10.5px;padding:2px 8px}
+  #recStatus{font-size:12px;margin:2px 0 6px}
+  #zhInput{min-height:46px;font-size:16.5px;padding:9px 12px;border-radius:13px}
+  #sendBtn{margin-top:7px;padding:12px 10px;font-size:16.5px;border-radius:14px}
+  #modelBox{margin-top:8px;padding-top:7px;gap:8px}
+  #modelStatus{font-size:11px;flex:1 1 175px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  #preloadBtn{padding:7px 11px;font-size:12px;min-height:34px}
+  #sugPanel{padding:9px 12px}
+  #sugPanel h2{font-size:13px}
+  #sugDesc{font-size:11.5px;margin:1px 0 6px}
+  .sugs{gap:8px}
+  .sug{padding:9px 11px;border-radius:14px}
+  .sug .zh{font-size:14.5px}
+  .sug .en{font-size:11.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .sug .say{font-size:10.5px;margin-top:3px}
+}
+
+/* ---- big original text + natural page scroll (suggestions always reachable) ---- */
+html,body{height:auto}
+body{height:auto;min-height:100dvh;overflow:visible;overflow-x:hidden;
+  padding-bottom:max(28px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.wrap{height:auto;min-height:0}
+.stage{flex:none;min-height:0}
+.stage .lab{display:none;align-items:center;gap:6px;font-size:12px;font-weight:900;
+  letter-spacing:.1em;margin-top:10px;color:var(--sub)}
+.stage .lab i{width:9px;height:9px;border-radius:50%;flex:none}
+.stage[data-mode="him"] .lab,.stage[data-mode="me"] .lab{display:flex}
+.stage[data-mode="him"] #origLab{color:var(--him2)}
+.stage[data-mode="him"] #origLab i{background:linear-gradient(135deg,var(--him),var(--him2))}
+.stage[data-mode="him"] #bigLab{color:var(--me2)}
+.stage[data-mode="him"] #bigLab i{background:linear-gradient(135deg,var(--me),var(--me2))}
+.stage[data-mode="me"] #origLab{color:var(--me2)}
+.stage[data-mode="me"] #origLab i{background:linear-gradient(135deg,var(--me),var(--me2))}
+.stage[data-mode="me"] #bigLab{color:var(--him2)}
+.stage[data-mode="me"] #bigLab i{background:linear-gradient(135deg,var(--him),var(--him2))}
+.stage #bigLab{border-top:1.5px dashed var(--line);padding-top:10px;margin-top:12px}
+/* original (his English / my Chinese): same prominence as the translation */
+.stage[data-mode="him"] .orig,.stage[data-mode="me"] .orig{
+  display:block;-webkit-line-clamp:unset;overflow:visible;
+  font-size:clamp(21px,6.2vw,30px);font-weight:800;color:var(--ink);
+  line-height:1.38;margin-top:4px;min-height:0;word-break:break-word}
+.stage[data-mode="him"] .orig{font-family:Sora,"Noto Sans TC",sans-serif;letter-spacing:-.01em}
+.stage .big{flex:none;overflow:visible;font-size:clamp(23px,6.8vw,34px);padding-top:4px}
+.stage .orig{font-size:14.5px}
+/* recognition timing / backend line + tiny-draft labelling */
+.perf{font-size:12.5px;color:var(--sub);font-weight:600;line-height:1.55;margin-top:9px}
+.perf:empty{display:none}
+.stage[data-draft="1"] .who{color:var(--him2)}
+.stage[data-draft="1"] .orig{opacity:.72}
+.stage[data-draft="1"] .big{font-size:clamp(17px,4.8vw,22px);color:var(--sub)}
+#sugPanel{scroll-margin-bottom:24px}
+.sug{min-height:72px}
+@media(max-width:560px){
+  body{padding-bottom:max(28px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+  .stage[data-mode="him"] .orig,.stage[data-mode="me"] .orig{font-size:clamp(20px,6vw,26px)}
+  .stage .big{font-size:clamp(22px,6.6vw,30px)}
+  .stage .lab{margin-top:8px;font-size:11.5px}
+  .stage #bigLab{padding-top:8px;margin-top:10px}
+  #recStatus{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .sug{min-height:68px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>即時翻譯 <span class="en">Live Talk</span></h1>
+    <div class="pill"><span class="dot" id="supDot"></span><span id="supTxt">檢查語音…</span></div>
+    <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="drawer">☰ 工具</button>
+  </div>
+
+  <!-- step indicator: listen -> read -> reply in Chinese -> speak English -->
+  <ol class="steps" id="steps" aria-label="對話步驟">
+    <li data-step="1"><span class="n">1</span>聽英文</li>
+    <li data-step="2"><span class="n">2</span>看中文</li>
+    <li data-step="3"><span class="n">3</span>中文回覆</li>
+    <li data-step="4"><span class="n">4</span>唸英文</li>
+  </ol>
+
+  <!-- stage: his English + Chinese translation, large -->
+  <section class="stage" id="stage" aria-live="polite">
+    <div class="who" id="stageWho">第 1 步 · 先聽對方說英文</div>
+    <div class="lab" id="origLab"><i></i><span></span></div>
+    <div class="orig" id="stageOrig"></div>
+    <div class="lab" id="bigLab"><i></i><span></span></div>
+    <div class="big" id="stageBig"><span class="hint">左邊 <b>聽他說英文</b> → 英文原文與中文翻譯上下大字顯示在這裡；右邊 <b>我說中文</b> → 幫你唸出英文。</span></div>
+    <div class="perf" id="perfLine" aria-live="polite"></div>
+    <div class="wave" id="wave" aria-hidden="true"></div>
+    <div class="err" id="errBox"></div>
+    <div class="stage-tools" id="stageTools">
+      <button class="tool primary" id="replayBtn" disabled>🔊 再唸一次</button>
+      <button class="tool" id="copyBtn" disabled>複製譯文</button>
+      <button class="tool" id="retryBtn" style="display:none">↻ 重新翻譯</button>
+    </div>
+  </section>
+
+  <!-- mic buttons -->
+  <div class="mics" id="mics">
+    <button class="mic him" id="micHim" type="button">
+      <span class="ic">👂</span><div class="t">聽他說英文</div><div class="s">錄音 → 中文翻譯顯示</div>
+    </button>
+    <button class="mic me" id="micMe" type="button">
+      <span class="ic">🎙️</span><div class="t">我說中文</div><div class="s">錄音 → 文字進框核對</div>
+    </button>
+  </div>
+
+  <!-- check zone: recorded Chinese is typed here live; confirm button below speaks English -->
+  <section class="panel" id="checkPanel">
+    <h2><span class="tag">第 3 步 · 核對</span> 這是你要回覆的中文</h2>
+    <p class="desc">按右邊大按鈕「我說中文」開始錄音，說完再按一次停止，辨識出的中文會自動填入下方框框；點框框可以直接改字，確認沒問題再按最下方按鈕唸出英文。</p>
+    <p id="recStatus" aria-live="polite">按「我說中文」錄音，說完再按一次停止，文字會填入下方框框；也可以點框框用鍵盤 🎤 說或打字。</p>
+    <textarea id="zhInput" rows="2" placeholder="辨識出的中文會出現在這裡，可直接打字"></textarea>
+    <button class="btn send" id="sendBtn" type="button" disabled>✓ 確認，唸出英文（先錄中文）</button>
+    <div id="modelBox">
+      <p id="modelStatus">第一次使用會下載 Whisper 精準版 base 模型（約 77MB；支援 WebGPU 的裝置約 150MB、辨識快很多），只下載一次並快取，建議 Wi-Fi 先下載；之後錄完在本機辨識，文字填入上方框框。</p>
+      <div id="modelBarWrap"><div id="modelBar"></div></div>
+      <button id="preloadBtn" type="button">⬇ 預先下載模型</button>
+    </div>
+  </section>
+
+  <!-- suggestions: 1-2 replies, tap to speak English -->
+  <section class="panel" id="sugPanel">
+    <h2>💬 建議這樣回 <span style="font-weight:600;color:var(--sub);font-size:12.5px">點一下直接唸英文</span></h2>
+    <p class="desc" id="sugDesc"></p>
+    <div class="sugs" id="sugs"></div>
+  </section>
+
+  <!-- drawer: everything else lives here, hidden until the menu is opened -->
+  <div class="drawer-overlay" id="drawerOverlay"></div>
+  <aside class="drawer" id="drawer" aria-label="工具選單" aria-hidden="true">
+    <div class="drawer-head">
+      <div><h2>工具</h2><p>快捷句、打字、設定與紀錄都在這裡</p></div>
+      <button class="drawer-close" id="drawerClose" type="button" aria-label="關閉工具選單">✕</button>
+    </div>
+    <div class="drawer-body">
+
+  <!-- quick phrases -->
+  <section class="panel">
+    <h2>⚡ 情境快捷句 <span style="font-weight:600;color:var(--sub);font-size:13px">點選即說</span></h2>
+    <div class="tabs" id="tabs" style="margin-top:10px"></div>
+    <div class="phrases" id="phrases"></div>
+  </section>
+
+  <!-- text translate -->
+  <section class="panel">
+    <h2>⌨️ 打字翻譯</h2>
+    <p class="desc">語音不能用時打字也可以：打中文翻英文並唸出，打英文翻中文顯示（自動判斷）。</p>
+    <input type="text" id="textInput" placeholder="輸入中文或 English…">
+    <div class="row"><button class="btn send" id="textBtn">翻譯</button></div>
+  </section>
+
+  <!-- settings -->
+  <section class="panel">
+    <h2>⚙️ 設定</h2>
+    <div class="sets" style="margin-top:8px">
+      <label class="set"><input type="checkbox" id="autoSpeakEn" checked> 送出後自動唸英文</label>
+      <label class="set"><input type="checkbox" id="speakZh"> 他說英文時唸出中文</label>
+      <label class="set"><input type="checkbox" id="autoDetect"> 自動偵測語言（單一麥克風）</label>
+      <label class="set">語速 <input type="range" id="rate" min="0.6" max="1.25" step="0.05" value="0.95"> <span id="rateVal">0.95×</span></label>
+      <label class="set">英文聲音 <select id="voiceSel"><option value="">系統預設</option></select></label>
+      <label class="set">語音模型 <select id="modelSel"><option value="base">精準版 Whisper base（準確優先，約77MB）</option><option value="tiny">快速版 Whisper tiny（較快、較不準，約43MB）</option></select></label>
+      <label class="set"><input type="checkbox" id="draftToggle" checked> 快速草稿（tiny 先出字、base 校正為準）</label>
+    </div>
+  </section>
+
+  <!-- chatLog -->
+  <section class="panel">
+    <h2>🗂️ 對話紀錄
+      <span style="margin-left:auto;display:flex;gap:7px">
+        <button class="tool" id="copyAllBtn">複製全部</button>
+        <button class="tool" id="clearHistBtn">清除</button>
+      </span>
+    </h2>
+    <div class="hist" id="hist" style="margin-top:12px"><div class="empty">還沒有對話，先按「聽他說英文」聽一句吧。</div></div>
+  </section>
+
+  <p class="note">使用提示：錄音需要麥克風權限，錄下的聲音只在本機用 Whisper 模型轉成文字，不會上傳。對方英文最終一律以精準版 base 辨識為準（WASM 裝置可能先顯示 tiny 草稿，校正完成才翻譯）；支援 WebGPU 的裝置會自動用 GPU 加速。第一次使用會下載語音模型（base 約 77MB、WebGPU 版約 150MB、草稿 tiny 約 43MB，只下載一次並快取，建議 Wi-Fi）；模型載入失敗時會依序改用系統語音辨識、鍵盤聽寫。聲音太小會影響準確度，請對方靠近手機說。iPhone 請用 Safari 開啟並允許麥克風；若在 App 內建瀏覽器打不開麥克風，請改用 Safari／Chrome 開啟。翻譯經公開翻譯服務即時處理，請勿唸出密碼等敏感資訊。</p>
+    </div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var stageWho=$("stageWho"),stageOrig=$("stageOrig"),stageBig=$("stageBig"),wave=$("wave"),errBox=$("errBox");
+var zhInput=$("zhInput"),histEl=$("hist");
+for(var i=0;i<28;i++){var b=document.createElement("i");b.style.animationDelay=(Math.random()*0.9)+"s";b.style.animationDuration=(0.6+Math.random()*0.7)+"s";wave.appendChild(b);}
+
+function showErr(msg){errBox.textContent=msg;errBox.classList.add("on");}
+function clearErr(){errBox.classList.remove("on");errBox.textContent="";}
+function esc(s){return s.replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+/* ---------- single-flow step indicator + drawer ---------- */
+var hasHeardEnglish=false;
+function setStep(now,doneUpTo){
+  document.querySelectorAll("#steps li").forEach(function(li){
+    var n=parseInt(li.getAttribute("data-step"),10);
+    li.classList.toggle("done",n<=doneUpTo);
+    li.classList.toggle("now",n===now);
+    li.querySelector(".n").textContent=(n<=doneUpTo)?"✓":n;
+  });
+}
+function showCheck(on){$("checkPanel").classList.toggle("on",!!on);}
+function setRecStatus(msg,live){var el=$("recStatus");el.textContent=msg;el.classList.toggle("live",!!live);}
+function updateSendBtn(){
+  var btn=$("sendBtn");if(!btn)return;
+  var has=zhInput.value.trim().length>0;
+  var rec=(typeof recording!=="undefined"&&(recording==="me"||recording==="auto"));
+  btn.disabled=!has;
+  btn.textContent=has?"✓ 確認，唸出英文 🔊":(rec?"● 錄音中…說完再按一次停止":"✓ 確認，唸出英文（先錄中文）");
+}
+zhInput.addEventListener("input",updateSendBtn);
+function showStageTools(on){$("stageTools").classList.toggle("on",!!on);}
+function openDrawer(){
+  $("drawer").classList.add("open");$("drawer").setAttribute("aria-hidden","false");
+  $("drawerOverlay").classList.add("on");document.body.classList.add("drawer-open");
+  $("menuBtn").setAttribute("aria-expanded","true");$("drawerClose").focus();
+}
+function closeDrawer(){
+  if(!$("drawer").classList.contains("open"))return;
+  $("drawer").classList.remove("open");$("drawer").setAttribute("aria-hidden","true");
+  $("drawerOverlay").classList.remove("on");document.body.classList.remove("drawer-open");
+  $("menuBtn").setAttribute("aria-expanded","false");$("menuBtn").focus();
+}
+$("menuBtn").onclick=openDrawer;
+$("drawerClose").onclick=closeDrawer;
+$("drawerOverlay").onclick=closeDrawer;
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDrawer();});
+setStep(1,0);
+
+/* ---------- phrasebook (also offline fallback) ---------- */
+var PHRASES={
+"打招呼":[["你好","Hello."],["早安","Good morning."],["很高興認識你","Nice to meet you."],["我來自台灣","I am from Taiwan."],["你好嗎？","How are you?"],["謝謝你","Thank you very much."],["不好意思，打擾一下","Excuse me, sorry to bother you."],["再見，下次見","Goodbye, see you next time."]],
+"問路":[["請問車站在哪裡？","Excuse me, where is the station?"],["這附近有廁所嗎？","Is there a restroom nearby?"],["要怎麼去機場？","How do I get to the airport?"],["走路要多久？","How long does it take on foot?"],["可以指給我看地圖嗎？","Could you show me on the map?"],["我在這裡迷路了","I am lost here."],["這條路對嗎？","Is this the right way?"],["附近有便利商店嗎？","Is there a convenience store nearby?"]],
+"點餐":[["請給我菜單","May I have the menu, please?"],["我要點這個","I would like to order this."],["不要辣，謝謝","No spicy, please."],["我是素食者","I am a vegetarian."],["請給我一杯水","A glass of water, please."],["可以外帶嗎？","Can I get this to go?"],["買單，謝謝","The check, please."],["很好吃，謝謝","It was delicious, thank you."]],
+"購物":[["這個多少錢？","How much is this?"],["可以便宜一點嗎？","Can you give me a discount?"],["可以刷卡嗎？","Can I pay by credit card?"],["有小一點的尺寸嗎？","Do you have a smaller size?"],["我只是看看","I am just looking, thanks."],["可以退稅嗎？","Is this tax-free?"],["請給我收據","May I have a receipt, please?"],["我要這個，謝謝","I will take this one, thank you."]],
+"交通":[["請載我去這個地址","Please take me to this address."],["到機場要多少錢？","How much is it to the airport?"],["請在這裡停車","Please stop here."],["這班車到市中心嗎？","Does this bus go downtown?"],["下一班車幾點？","What time is the next bus?"],["我要買一張單程票","One one-way ticket, please."],["請開慢一點","Please drive more slowly."],["我趕時間，麻煩快一點","I am in a hurry, please hurry."]],
+"住宿":[["我有訂房","I have a reservation."],["可以提早入住嗎？","Can I check in early?"],["早餐幾點開始？","What time does breakfast start?"],["房間的 Wi-Fi 密碼是什麼？","What is the Wi-Fi password for my room?"],["可以幫我叫計程車嗎？","Could you call a taxi for me?"],["房間裡沒有熱水","There is no hot water in my room."],["我要退房","I would like to check out."],["可以寄放行李嗎？","Can I leave my luggage here?"]],
+"求助":[["我需要幫助","I need help."],["請幫我叫警察","Please call the police."],["我不舒服，需要看醫生","I feel sick. I need a doctor."],["我的錢包不見了","I lost my wallet."],["可以借我手機打電話嗎？","May I borrow your phone to make a call?"],["這是緊急狀況","This is an emergency."],["請說慢一點","Please speak more slowly."],["我聽不懂，可以寫下來嗎？","I don't understand. Could you write it down?"]]
+};
+var phraseMap={};
+Object.keys(PHRASES).forEach(function(k){PHRASES[k].forEach(function(p){
+  phraseMap[norm(p[0])]=p[1]; phraseMap[norm(p[1])]=p[0];
+});});
+function norm(s){return s.toLowerCase().replace(/[\s，。！？、,.!?;；:：「」『』"']/g,"");}
+
+/* ---------- translation engines (race, first success) ---------- */
+var cache={};
+function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error("timeout"));},ms);})]);}
+function engGoogle(text,sl,tl){
+  var u="https://translate.googleapis.com/translate_a/single?client=gtx&sl="+sl+"&tl="+tl+"&dt=t&q="+encodeURIComponent(text);
+  return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
+    var out=(j[0]||[]).map(function(s){return s[0]||"";}).join("").trim();
+    if(!out)throw 0;return out;});
+}
+function engMyMemory(text,sl,tl){
+  var u="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair="+sl+"|"+tl;
+  return fetch(u).then(function(r){return r.json();}).then(function(j){
+    var out=(j.responseData&&j.responseData.translatedText||"").trim();
+    if(!out||/MYMEMORY WARNING|INVALID|QUERY LENGTH/i.test(out))throw 0;return out;});
+}
+function engLibre(host){return function(text,sl,tl){
+  return fetch(host+"/translate",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({q:text,source:sl.split("-")[0],target:tl.split("-")[0],format:"text"})})
+    .then(function(r){if(!r.ok)throw 0;return r.json();})
+    .then(function(j){var out=(j.translatedText||"").trim();if(!out)throw 0;return out;});
+};}
+function translate(text,sl,tl){
+  var key=sl+">"+tl+":"+text;
+  if(cache[key])return Promise.resolve(cache[key]);
+  var local=phraseMap[norm(text)];
+  /* sequential fallback: text goes to one provider at a time, next only on failure */
+  var chain=[
+    function(){return engGoogle(text,sl,tl);},
+    function(){return engMyMemory(text,sl,tl);},
+    function(){return engLibre("https://translate.argosopentech.com")(text,sl,tl);},
+    function(){return engLibre("https://lt.vern.cc")(text,sl,tl);}
+  ];
+  function attempt(i){
+    if(i>=chain.length){ if(local)return Promise.resolve(local); return Promise.reject(new Error("all engines failed")); }
+    return withTimeout(chain[i](),i===0?4500:6000).catch(function(){return attempt(i+1);});
+  }
+  return attempt(0).then(function(out){cache[key]=out;return out;});
+}
+
+/* ---------- speech synthesis ---------- */
+var voices=[];
+function loadVoices(){
+  voices=speechSynthesis.getVoices();
+  var sel=$("voiceSel"),cur=sel.value;
+  sel.innerHTML='<option value="">系統預設</option>';
+  voices.filter(function(v){return /^en/i.test(v.lang);}).forEach(function(v){
+    var o=document.createElement("option");o.value=v.name;
+    o.textContent=v.name+" ("+v.lang+")";sel.appendChild(o);});
+  sel.value=cur;
+}
+if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+function speak(text,lang){
+  if(!("speechSynthesis" in window)||!text)return;
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(text);
+  u.lang=lang;u.rate=parseFloat($("rate").value);
+  if(lang.indexOf("en")===0){
+    var name=$("voiceSel").value;
+    var v=voices.filter(function(x){return x.name===name;})[0]
+        ||voices.filter(function(x){return /^en[-_]US/i.test(x.lang);})[0]
+        ||voices.filter(function(x){return /^en/i.test(x.lang);})[0];
+    if(v)u.voice=v;
+  }else{
+    var zv=voices.filter(function(x){return /zh[-_]TW/i.test(x.lang);})[0]
+         ||voices.filter(function(x){return /^zh/i.test(x.lang);})[0];
+    if(zv)u.voice=zv;
+  }
+  speechSynthesis.speak(u);
+}
+$("rate").addEventListener("input",function(){$("rateVal").textContent=parseFloat(this.value).toFixed(2)+"×";});
+
+/* ---------- stage + chatLog ---------- */
+var lastResult=null,lastRetry=null,chatLog=[];
+/* mode "him": his English large on top, Chinese translation large below.
+   mode "me": my Chinese large on top, spoken English large below.
+   no mode: status/hint text, original line stays small. */
+function setStageMode(mode){
+  var st=$("stage");if(!st)return;
+  st.setAttribute("data-mode",mode||"");
+  var ol=$("origLab").querySelector("span"),bl=$("bigLab").querySelector("span");
+  if(mode==="him"){ol.textContent="他說的英文";bl.textContent="中文翻譯";}
+  else if(mode==="me"){ol.textContent="你要回覆的中文";bl.textContent="唸出的英文";}
+  else{ol.textContent="";bl.textContent="";}
+}
+function setStage(who,orig,big,isLat,mode){
+  $("stage").removeAttribute("data-draft");
+  setStageMode(mode);
+  stageWho.textContent=who;stageOrig.textContent=orig||"";
+  stageBig.textContent=big;stageBig.classList.toggle("lat",!!isLat);
+}
+function addHistory(side,orig,tr){
+  chatLog.push({side:side,orig:orig,tr:tr});
+  var empty=histEl.querySelector(".empty");if(empty)empty.remove();
+  var d=document.createElement("div");d.className="bubble "+side;
+  d.innerHTML='<div class="o">'+esc(orig)+'</div><div class="tr">'+esc(tr)+'</div>'+
+    '<div class="acts"><button type="button">🔊 唸譯文</button><button type="button">複製</button></div>';
+  var btns=d.querySelectorAll("button");
+  btns[0].onclick=function(){speak(tr,side==="me"?"en-US":"zh-TW");};
+  btns[1].onclick=function(){copyText(tr,btns[1]);};
+  histEl.appendChild(d);
+  if($("drawer").classList.contains("open"))d.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function copyText(t,btn){
+  function done(){if(btn){var o=btn.textContent;btn.textContent="已複製 ✓";setTimeout(function(){btn.textContent=o;},1400);}}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done).catch(done);
+  else{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");}catch(e){}ta.remove();done();}
+}
+$("copyBtn").onclick=function(){if(lastResult)copyText(lastResult.tr,this);};
+$("replayBtn").onclick=function(){if(lastResult)speak(lastResult.tr,lastResult.lang);};
+$("retryBtn").onclick=function(){if(lastRetry)lastRetry();};
+$("clearHistBtn").onclick=function(){chatLog=[];histEl.innerHTML='<div class="empty">紀錄已清除。</div>';};
+$("copyAllBtn").onclick=function(){
+  if(!chatLog.length)return;
+  copyText(chatLog.map(function(h){return (h.side==="me"?"我：":"他：")+h.orig+"\n→ "+h.tr;}).join("\n\n"),this);
+};
+
+/* ---------- core flows ---------- */
+function busyStage(who,orig,mode){
+  setStageMode(mode);
+  clearErr();$("retryBtn").style.display="none";showStageTools(false);
+  stageWho.textContent=who;stageOrig.textContent=orig;
+  stageBig.innerHTML='<span class="spin"></span>翻譯中…';stageBig.classList.remove("lat");
+}
+function failStage(retryFn){
+  stageBig.textContent="翻譯失敗，請檢查網路後再試一次。";
+  $("retryBtn").style.display="";lastRetry=retryFn;showStageTools(true);
+  showErr("翻譯服務暫時連不上（可能是網路或服務限流）。可以按「重新翻譯」，或開右上角「工具」用情境快捷句（本機常用句，免網路也能唸）。");
+}
+function sendChinese(){
+  var text=zhInput.value.trim();
+  if(typeof stopSessionForSend==="function")stopSessionForSend();
+  if(!text){showCheck(true);showErr("還沒有中文：按「我說中文」錄一句，或在核對區直接打字。");zhInput.focus();return;}
+  setStep(4,3);
+  busyStage("第 4 步 · 唸英文給對方聽",text,"me");
+  translate(text,"zh-TW","en").then(function(en){
+    clearErr();setStage("第 4 步 · 已唸出英文（換對方說）",text,en,true,"me");
+    lastResult={tr:en,lang:"en-US"};$("replayBtn").disabled=false;$("copyBtn").disabled=false;
+    showStageTools(true);setStep(0,4);
+    addHistory("me",text,en);
+    zhInput.value="";showCheck(false);updateSendBtn();
+    setRecStatus("已唸出英文。換對方說，或再按「我說中文」回覆下一句。",false);
+    if($("autoSpeakEn").checked)speak(en,"en-US");
+  }).catch(function(){setStep(4,3);showCheck(true);failStage(sendChinese);});
+}
+$("sendBtn").onclick=sendChinese;
+
+function handleEnglish(en){
+  hasHeardEnglish=true;setStep(2,1);showCheck(false);
+  /* suggestions depend only on the English, so show them while the
+     translation request is still in flight */
+  renderSuggestions(en);
+  busyStage("第 2 步 · 他說的英文 → 中文",en,"him");
+  translate(en,"en","zh-TW").then(function(zh){
+    clearErr();setStage("第 2 步 · 中文翻譯（接著按「我說中文」回覆）",en,zh,false,"him");
+    lastResult={tr:zh,lang:"zh-TW"};$("replayBtn").disabled=false;$("copyBtn").disabled=false;
+    showStageTools(true);setStep(3,2);
+    addHistory("him",en,zh);
+    if($("speakZh").checked)speak(zh,"zh-TW");
+  }).catch(function(){setStep(2,1);failStage(function(){handleEnglish(en);});renderSuggestions(en);});
+}
+
+/* text translate with auto-detect */
+function isChinese(t){var c=(t.match(/[一-鿿]/g)||[]).length;return c>0&&c>=t.replace(/\s/g,"").length*0.25;}
+$("textBtn").onclick=function(){
+  var t=$("textInput").value.trim();if(!t)return;
+  closeDrawer();
+  if(isChinese(t)){
+    zhInput.value=t;showCheck(true);updateSendBtn();setRecStatus("✓ 已填入中文，請核對；沒問題按最下方「確認，唸出英文」。",false);setStep(4,3);
+    setStage("第 3 步 · 核對你的中文","確認沒問題就按「正確，唸出英文」",t,false);
+    $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  else handleEnglish(t);
+};
+$("textInput").addEventListener("keydown",function(e){if(e.key==="Enter")$("textBtn").click();});
+
+/* ---------- suggestions engine ---------- */
+var RULES=[
+[/how are you|how's it going|how is it going/i,"對方在問你好不好，挑一句回他：",[["我很好，謝謝！你呢？","I'm doing great, thanks! How about you?"],["還不錯，謝謝關心","Pretty good, thanks for asking."],["有點累，但還可以","A little tired, but I'm okay."],["很好！很高興見到你","Great! It's nice to see you."]]],
+[/where are you from|where do you come from/i,"對方問你來自哪裡：",[["我來自台灣","I'm from Taiwan."],["我住在高雄，台灣南部","I live in Kaohsiung, in southern Taiwan."],["我來這裡旅行","I'm traveling here."],["我來出差的","I'm here on a business trip."]]],
+[/what('s| is) your name|your name/i,"對方問你的名字：",[["我叫林，很高興認識你","My name is Lin. Nice to meet you."],["你可以叫我林老師","You can call me Mr. Lin."],["你的名字呢？","What's your name?"],["很高興認識你","It's a pleasure to meet you."]]],
+[/how much|price|cost/i,"對方在談價格：",[["好的，我買了","Okay, I'll take it."],["太貴了，可以便宜一點嗎？","That's too expensive. Can you lower the price?"],["可以刷卡嗎？","Can I pay by credit card?"],["我再想一下，謝謝","Let me think about it, thank you."]]],
+[/thank|thanks/i,"對方在向你道謝：",[["不客氣","You're welcome."],["沒問題，很樂意幫忙","No problem, happy to help."],["不用謝，應該的","Don't mention it."],["也謝謝你","Thank you too."]]],
+[/sorry|apolog/i,"對方在道歉：",[["沒關係，不用在意","It's okay, don't worry about it."],["沒事的","No problem at all."],["謝謝你告訴我","Thanks for letting me know."],["我們繼續吧","Let's move on."]]],
+[/can i help|need help|help you/i,"對方問你需不需要幫忙：",[["是的，我需要幫忙","Yes, I need some help."],["不用了，謝謝，我只是看看","No thanks, I'm just looking."],["請問廁所在哪裡？","Could you tell me where the restroom is?"],["我要找這個，請幫我","I'm looking for this. Could you help me?"]]],
+[/order|menu|eat|drink|coffee|food|hungry/i,"跟點餐有關，挑一句回：",[["我要一杯咖啡，謝謝","A cup of coffee, please."],["你有什麼推薦的嗎？","What do you recommend?"],["不要辣，謝謝","Not spicy, please."],["買單，謝謝","The check, please."]]],
+[/where|direction|go to|get to|station|airport/i,"跟方向／地點有關：",[["我不太確定，可以看地圖嗎？","I'm not sure. Can we check the map?"],["走路大概十分鐘","It's about a ten-minute walk."],["我帶你去","Let me take you there."],["在前面右轉就到了","Turn right ahead and you'll be there."]]],
+[/when|what time|schedule/i,"對方在問時間：",[["明天早上可以嗎？","Is tomorrow morning okay?"],["下午三點見","See you at three in the afternoon."],["我都可以，配合你","Any time works for me."],["我需要確認一下再回覆你","Let me check and get back to you."]]],
+[/do you|can you|could you|would you|are you|is it/i,"對方在問你是否／可不可以：",[["好的，沒問題","Yes, no problem."],["抱歉，我沒辦法","Sorry, I can't."],["讓我想一下","Let me think about it."],["可以再說一次嗎？我沒聽清楚","Could you say that again? I didn't catch it."]]],
+[/goodbye|see you|bye/i,"對方在道別：",[["再見，保重！","Goodbye, take care!"],["很高興認識你，下次見","Nice meeting you. See you next time."],["祝你有美好的一天","Have a great day!"],["保持聯絡！","Let's keep in touch!"]]],
+[/nice to meet|pleasure/i,"對方說很高興認識你：",[["我也很高興認識你","Nice to meet you too."],["我來自台灣，在大學教書","I'm from Taiwan. I teach at a university."],["希望以後還有機會見面","I hope we can meet again."],["謝謝你的熱情接待","Thank you for your warm welcome."]]],
+[/weather|rain|hot|cold|sunny/i,"對方在聊天氣：",[["今天天氣真好","The weather is really nice today."],["台灣現在很熱","It's very hot in Taiwan right now."],["希望明天不要下雨","I hope it doesn't rain tomorrow."],["記得帶傘","Don't forget your umbrella."]]],
+[/job|work|teach|professor|do for a living/i,"對方問你的工作：",[["我是大學老師，教互動設計","I'm a university professor. I teach interactive design."],["我在高雄科技大學任教","I teach at National Kaohsiung University of Science and Technology."],["我做跨領域互動設計教學","I work in cross-domain interactive design education."],["你的工作是什麼呢？","What do you do for work?"]]],
+[/hello|hi\b|good morning|good afternoon|good evening/i,"對方在跟你打招呼：",[["你好！很高興見到你","Hello! Nice to see you."],["早安！今天過得如何？","Good morning! How is your day going?"],["你好，我來自台灣","Hi, I'm from Taiwan."],["不好意思，我英文不太好","Sorry, my English is not very good."]]]
+];
+var DEFAULT_SUG=["聽懂了就挑一句回，或按「我說中文」自己說：",[["好的，沒問題","Okay, no problem."],["可以再說一次嗎？說慢一點","Could you say that again, more slowly?"]]];
+var STARTER_SUG=["還沒聽到對方說話，也可以先這樣打招呼：",[["你好，很高興見到你","Hello, nice to meet you."],["不好意思，我英文不太好，請說慢一點","Sorry, my English is not very good. Please speak slowly."]]];
+function renderSuggestions(enText){
+  var desc=enText?DEFAULT_SUG[0]:STARTER_SUG[0],list=enText?DEFAULT_SUG[1]:STARTER_SUG[1];
+  if(enText){for(var i=0;i<RULES.length;i++){if(RULES[i][0].test(enText)){desc=RULES[i][1];list=RULES[i][2];break;}}}
+  $("sugDesc").textContent=desc;
+  var box=$("sugs");box.innerHTML="";
+  list.slice(0,2).forEach(function(p){
+    var b=document.createElement("button");b.className="sug";b.type="button";
+    b.innerHTML='<div class="zh">'+esc(p[0])+'</div><div class="en">'+esc(p[1])+'</div><div class="say">🔊 點我唸英文</div>';
+    b.onclick=function(){
+      setStage("第 4 步 · 已唸出英文（換對方說）",p[0],p[1],true,"me");
+      lastResult={tr:p[1],lang:"en-US"};$("replayBtn").disabled=false;$("copyBtn").disabled=false;
+      showStageTools(true);setStep(0,4);showCheck(false);
+      addHistory("me",p[0],p[1]);speak(p[1],"en-US");
+      window.scrollTo({top:0,behavior:"smooth"});
+    };
+    box.appendChild(b);
+  });
+}
+renderSuggestions("");
+
+/* ---------- quick phrases UI ---------- */
+var tabsEl=$("tabs"),phrasesEl=$("phrases");
+Object.keys(PHRASES).forEach(function(cat,idx){
+  var t=document.createElement("button");t.className="tab"+(idx===0?" on":"");t.textContent=cat;t.type="button";
+  t.onclick=function(){
+    tabsEl.querySelectorAll(".tab").forEach(function(x){x.classList.remove("on");});
+    t.classList.add("on");renderPhrases(cat);
+  };
+  tabsEl.appendChild(t);
+});
+function renderPhrases(cat){
+  phrasesEl.innerHTML="";
+  PHRASES[cat].forEach(function(p){
+    var b=document.createElement("button");b.className="phrase";b.type="button";
+    b.innerHTML='<div class="zh">'+esc(p[0])+'</div><div class="en">'+esc(p[1])+'</div>';
+    b.onclick=function(){
+      closeDrawer();
+      setStage("第 4 步 · 已唸出英文（換對方說）",p[0],p[1],true,"me");
+      lastResult={tr:p[1],lang:"en-US"};$("replayBtn").disabled=false;$("copyBtn").disabled=false;
+      showStageTools(true);setStep(0,4);showCheck(false);
+      addHistory("me",p[0],p[1]);speak(p[1],"en-US");
+      window.scrollTo({top:0,behavior:"smooth"});
+    };
+    phrasesEl.appendChild(b);
+  });
+}
+renderPhrases(Object.keys(PHRASES)[0]);
+
+/* ---------- record + on-device Whisper transcription (primary path) ----------
+   iOS Safari / in-app webviews often expose SpeechRecognition but return no
+   text, so the main flow does not depend on it: MediaRecorder captures real
+   audio, then Whisper transcribes it locally and the text is typed into the
+   check box. Fallback order if that fails:
+   Whisper base -> Whisper tiny -> SpeechRecognition -> keyboard dictation.
+
+   Speed + accuracy pipeline (2026-12-19):
+   - Backend: WebGPU (transformers.js v3, fp16 weights ~150MB for base)
+     when an adapter is available; any load/inference failure falls back to
+     WASM (transformers.js v2, q8 weights, base ~77MB, reuses the cache
+     from earlier versions) with SIMD + multithreading when the page is
+     cross-origin isolated.
+   - Accuracy first for the other person's English: the final text always
+     comes from Whisper base with the language forced to English. On the
+     slower WASM backend a tiny-model draft may be shown first, clearly
+     labelled as a draft; translation, suggestions and history only ever
+     use the base-corrected text.
+   - Audio prep: decode -> 16kHz mono resample -> DC removal -> adaptive
+     VAD (noise-floor threshold, hangover, long internal silences
+     compressed, head/tail silence trimmed) -> RMS loudness normalisation
+     with a soft limiter, so Whisper only hears clean speech.
+   - Decoding: greedy (temperature 0, no sampling), repetition penalty +
+     no-repeat-ngram to stop loops, max_new_tokens scaled to speech length
+     so a runaway decode cannot stall the result, and chunking only for
+     audio longer than Whisper's 30s window (short utterances take the
+     single-pass path with no timestamp stitching).
+   - The model downloads/warms up while the user is still speaking or
+     reading the previous translation, and every result shows how long
+     recognition actually took and on which backend. */
+var canRecord=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+var recorder=null,phase="idle",transcribeToken=0,recCtx=null;
+var MODEL_INFO={
+  base:{id:"Xenova/whisper-base",v3id:"onnx-community/whisper-base",label:"精準版 Whisper base",mb:77,webgpuMb:150},
+  tiny:{id:"Xenova/whisper-tiny",v3id:"onnx-community/whisper-tiny",label:"快速版 Whisper tiny",mb:43,webgpuMb:80}
+};
+var modelChoice="base",modelState="idle",transcriberPromise=null,effectiveModel="";
+var backendKind="wasm",backendLabel="WASM",forceWasm=false,webgpuCheckPromise=null;
+var draftPromise=null,draftTranscriber=null,draftReady=false,warmupPromise=null;
+function setPerf(msg){var el=$("perfLine");if(el)el.textContent=msg||"";}
+function checkWebGPU(){
+  if(webgpuCheckPromise)return webgpuCheckPromise;
+  if(!navigator.gpu||!navigator.gpu.requestAdapter){
+    webgpuCheckPromise=Promise.resolve(false);return webgpuCheckPromise;
+  }
+  webgpuCheckPromise=navigator.gpu.requestAdapter()
+    .then(function(a){return !!a;}).catch(function(){return false;});
+  return webgpuCheckPromise;
+}
+/* Show WebGPU availability in the status pill as soon as we know. */
+checkWebGPU().then(function(has){
+  if(has&&canRecord&&modelState!=="ready")$("supTxt").textContent="WebGPU 可用 · 本機辨識";
+});
+function setModelStatus(msg,pct){
+  $("modelStatus").textContent=msg;
+  var wrap=$("modelBarWrap");
+  if(pct==null){wrap.classList.remove("on");}
+  else{wrap.classList.add("on");$("modelBar").style.width=Math.max(0,Math.min(100,pct))+"%";}
+}
+function modelNote(){
+  var m=MODEL_INFO[modelChoice];
+  setModelStatus("第一次使用會下載 "+m.label+" 模型（WASM 約 "+m.mb+"MB；支援 WebGPU 的裝置改下載 fp16 精準版約 "+m.webgpuMb+"MB、辨識快很多），只下載一次並快取，建議 Wi-Fi 先下載。對方英文最終一律以 base 校正為準；WASM 裝置會在背景另下載 tiny 草稿模型約 43MB 先出字。",null);
+  var b=$("preloadBtn");b.disabled=false;b.textContent="⬇ 預先下載模型";
+}
+function announceModel(msg,pct){
+  setModelStatus(msg,pct);
+  if(phase==="recording"||phase==="transcribing"){
+    if(recording==="him")stageOrig.textContent=msg;
+    else setRecStatus(msg,true);
+  }
+}
+function progressHandler(label,silent){
+  var files={};
+  return function(e){
+    if(e&&e.file&&(e.status==="progress"||e.status==="download"||e.status==="initiate")){
+      files[e.file]={loaded:e.loaded||0,total:e.total||0};
+      var loaded=0,total=0;
+      Object.keys(files).forEach(function(k){loaded+=files[k].loaded;total+=files[k].total;});
+      var pct=total?Math.min(99,loaded/total*100):0;
+      var msg="⬇ 下載"+label+"中… "+Math.round(pct)+"%（已下載 "+(loaded/1048576).toFixed(0)+"MB，第一次只下載一次，之後用快取）";
+      if(silent)setModelStatus(msg,pct);else announceModel(msg,pct);
+    }
+  };
+}
+function loadWasm(choice,silent){
+  var info=MODEL_INFO[choice];
+  return import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js")
+  .then(function(mod){
+    mod.env.allowLocalModels=false;
+    mod.env.useBrowserCache=true;
+    if(mod.env.backends&&mod.env.backends.onnx&&mod.env.backends.onnx.wasm){
+      mod.env.backends.onnx.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/";
+      mod.env.backends.onnx.wasm.simd=true;
+      mod.env.backends.onnx.wasm.numThreads=window.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
+    }
+    return mod.pipeline("automatic-speech-recognition",info.id,{
+      quantized:true,
+      progress_callback:progressHandler("語音模型（"+info.label+"）",silent)
+    });
+  });
+}
+function loadWebGPU(choice){
+  var info=MODEL_INFO[choice];
+  return import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js")
+  .then(function(mod){
+    mod.env.allowLocalModels=false;
+    mod.env.useBrowserCache=true;
+    if(mod.env.backends&&mod.env.backends.onnx&&mod.env.backends.onnx.wasm){
+      mod.env.backends.onnx.wasm.numThreads=window.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
+    }
+    /* fp16 on WebGPU: q8 (MatMulInteger) misbehaves on the WebGPU EP.
+       fp16 is also more accurate than q8, at a larger one-time download. */
+    return mod.pipeline("automatic-speech-recognition",info.v3id,{
+      device:"webgpu",
+      dtype:{encoder_model:"fp16",decoder_model_merged:"fp16"},
+      progress_callback:progressHandler("語音模型（"+info.label+" WebGPU fp16，約 "+info.webgpuMb+"MB）",false)
+    });
+  });
+}
+function loadMain(choice){
+  return checkWebGPU().then(function(has){
+    if(has&&!forceWasm){
+      return loadWebGPU(choice).then(function(t){
+        backendKind="webgpu";backendLabel="WebGPU";return t;
+      }).catch(function(err){
+        if(window.console)console.warn("webgpu load failed, falling back to wasm",err);
+        forceWasm=true;
+        announceModel("WebGPU 模型載入失敗，改用 WASM 版（"+MODEL_INFO[choice].label+"，約 "+MODEL_INFO[choice].mb+"MB）…",0);
+        return loadWasm(choice,false).then(function(t){
+          backendKind="wasm";backendLabel="WASM";return t;
+        });
+      });
+    }
+    return loadWasm(choice,false).then(function(t){
+      backendKind="wasm";backendLabel="WASM";return t;
+    });
+  }).then(function(t){effectiveModel=choice;return t;});
+}
+function ensureTranscriber(){
+  if(transcriberPromise)return transcriberPromise;
+  modelState="loading";
+  var btn=$("preloadBtn");btn.disabled=true;btn.textContent="⬇ 語音模型下載中…";
+  announceModel("⬇ 準備語音模型（"+MODEL_INFO[modelChoice].label+"，第一次下載只一次，之後用快取）…",0);
+  var attempts=modelChoice==="base"?["base","tiny"]:["tiny"];
+  function tryNext(i){
+    if(i>=attempts.length)return Promise.reject(new Error("whisper load failed"));
+    if(i>0)announceModel("精準版模型載入失敗，改用快速版 Whisper tiny（約 43MB）…",0);
+    return loadMain(attempts[i]).catch(function(err){
+      if(window.console)console.warn("whisper load failed",attempts[i],err);
+      return tryNext(i+1);
+    });
+  }
+  transcriberPromise=tryNext(0).then(function(t){
+    modelState="ready";
+    setModelStatus("✓ 語音模型已就緒（"+MODEL_INFO[effectiveModel].label+" · "+backendLabel+"，已快取在本機）。錄音後在本機辨識，聲音不會上傳。",100);
+    setTimeout(function(){$("modelBarWrap").classList.remove("on");},1200);
+    btn.disabled=true;btn.textContent="✓ 語音模型已下載";
+    if(canRecord)$("supTxt").textContent=backendKind==="webgpu"?"WebGPU 加速 · 本機辨識":"本機錄音轉文字";
+    if(phase==="recording")setRecStatus("● 錄音中，語音模型已就緒，說完再按一次停止就會辨識進框框",true);
+    return t;
+  }).catch(function(err){
+    modelState="failed";
+    setModelStatus("語音模型下載失敗（網路或瀏覽器限制）。錄音時會改用系統語音辨識，再不行就用鍵盤 🎤 聽寫；也可以按下方按鈕重試下載。",null);
+    btn.disabled=false;btn.textContent="↻ 重試下載語音模型";
+    throw err;
+  });
+  return transcriberPromise;
+}
+/* Tiny draft model: only a preview on the slow WASM backend. Loaded in the
+   background during idle time so it never delays the first final result. */
+function ensureDraft(){
+  if(draftReady)return Promise.resolve(draftTranscriber);
+  if(draftPromise)return draftPromise;
+  if(effectiveModel==="tiny"&&transcriberPromise){
+    return transcriberPromise.then(function(t){
+      draftTranscriber=t;draftReady=true;return t;
+    });
+  }
+  draftPromise=loadWasm("tiny",true).then(function(t){
+    draftTranscriber=t;draftReady=true;
+    if(phase==="idle"&&modelState==="ready")
+      setModelStatus("✓ 語音模型已就緒（"+MODEL_INFO[effectiveModel].label+" · "+backendLabel+"）。草稿模型也備好了：聽英文時先出草稿、再以 base 校正為準。",null);
+    return t;
+  }).catch(function(err){
+    if(window.console)console.warn("draft model load failed",err);
+    draftPromise=null;return null;
+  });
+  return draftPromise;
+}
+function kickDraftBackground(){
+  if(backendKind==="webgpu")return; /* base is already fast there */
+  if(effectiveModel!=="base")return;
+  var tg=$("draftToggle");if(tg&&!tg.checked)return;
+  if(phase!=="idle")return;
+  ensureDraft();
+}
+/* One short dummy inference while idle so the first real utterance does not
+   pay ONNX session warm-up (kernel compile / first-run allocation). */
+function warmUp(t){
+  if(!t||t._warmed||warmupPromise||phase!=="idle")return Promise.resolve();
+  t._warmed=true;
+  setModelStatus("✓ 語音模型已下載，暖機中（先跑一次空辨識，之後第一句就快）…",null);
+  warmupPromise=runWhisper(t,new Float32Array(16000),"him",1,true)
+    .catch(function(){})
+    .then(function(){
+      warmupPromise=null;
+      if(phase==="idle"&&modelState==="ready")
+        setModelStatus("✓ 語音模型已就緒並暖機完成（"+MODEL_INFO[effectiveModel].label+" · "+backendLabel+"，已快取在本機）。錄音後在本機辨識，聲音不會上傳。",null);
+    });
+  return warmupPromise;
+}
+$("preloadBtn").onclick=function(){
+  if(modelState==="ready"||modelState==="loading")return;
+  if(modelState==="failed"){transcriberPromise=null;modelState="idle";}
+  ensureTranscriber().then(function(t){
+    return warmUp(t);
+  }).then(function(){kickDraftBackground();}).catch(function(){});
+};
+$("modelSel").addEventListener("change",function(){
+  modelChoice=this.value;transcriberPromise=null;modelState="idle";effectiveModel="";
+  modelNote();
+});
+modelNote();
+
+function fmtTime(sec){sec=Math.max(0,Math.floor(sec));return Math.floor(sec/60)+":"+("0"+(sec%60)).slice(-2);}
+function pickMime(){
+  var list=["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus","audio/ogg"];
+  if(window.MediaRecorder&&MediaRecorder.isTypeSupported){
+    for(var i=0;i<list.length;i++)if(MediaRecorder.isTypeSupported(list[i]))return list[i];
+  }
+  return "";
+}
+function startRecog(mode){
+  if(phase==="transcribing"||phase==="starting")return;
+  if(recorder){stopRecording();return;}
+  if(session){stopListening();return;}
+  clearErr();closeDrawer();
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+  if(canRecord)startRecording(mode);
+  else startSR(mode);
+}
+function startRecording(mode){
+  zhInput.blur();
+  phase="starting";recording=mode;setMicUI();setPerf("");
+  if(mode!=="him"){showCheck(true);setRecStatus("正在開啟麥克風，請允許使用麥克風…",true);}
+  else setStage("第 1 步 · 正在開啟麥克風","請允許使用麥克風","Listening…",true);
+  try{
+    if(!recCtx)recCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(recCtx.state==="suspended")recCtx.resume();
+  }catch(e){recCtx=null;}
+  navigator.mediaDevices.getUserMedia({audio:{
+    echoCancellation:{ideal:true},noiseSuppression:{ideal:true},autoGainControl:{ideal:true},
+    channelCount:{ideal:1},sampleRate:{ideal:16000}}})
+  .then(function(stream){
+    var mime=pickMime(),mr;
+    try{mr=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:96000}:{audioBitsPerSecond:96000});}
+    catch(e){
+      try{mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);}
+      catch(e2){mr=new MediaRecorder(stream);}
+    }
+    var r={mode:mode,stream:stream,mr:mr,chunks:[],startedAt:Date.now(),
+      base:(mode==="me")?zhInput.value.trim():"",peak:0,levels:[],raf:0,timer:0,
+      analyser:null,source:null,discard:false};
+    recorder=r;phase="recording";recording=mode;
+    if(mode==="auto"){zhInput.value="";updateSendBtn();}
+    mr.ondataavailable=function(e){if(e.data&&e.data.size)r.chunks.push(e.data);};
+    mr.onstop=function(){finishRecording(r);};
+    mr.start(250);
+    setMicUI();
+    /* real volume meter: proves the mic is hearing sound */
+    if(recCtx){
+      try{
+        r.source=recCtx.createMediaStreamSource(stream);
+        r.analyser=recCtx.createAnalyser();r.analyser.fftSize=2048;
+        r.source.connect(r.analyser);
+      }catch(e){r.analyser=null;}
+    }
+    var bars=wave.querySelectorAll("i");
+    bars.forEach(function(b){b.style.animation="none";b.style.height="12%";});
+    var buf=r.analyser?new Uint8Array(r.analyser.fftSize):null,lastDraw=0;
+    function draw(ts){
+      if(recorder!==r)return;
+      r.raf=requestAnimationFrame(draw);
+      if(ts-lastDraw<50)return;lastDraw=ts;
+      var level=0;
+      if(r.analyser){
+        r.analyser.getByteTimeDomainData(buf);
+        var sum=0;
+        for(var i=0;i<buf.length;i++){var v=(buf[i]-128)/128;sum+=v*v;}
+        level=Math.min(1,Math.sqrt(sum/buf.length)*3.2);
+      }
+      if(level>r.peak)r.peak=level;
+      r.levels.push(level);if(r.levels.length>28)r.levels.shift();
+      for(var j=0;j<bars.length;j++){
+        var lv=r.levels[r.levels.length-bars.length+j]||0;
+        bars[j].style.height=Math.round(10+lv*88)+"%";
+      }
+    }
+    r.raf=requestAnimationFrame(draw);
+    function tick(){
+      if(recorder!==r)return;
+      var sec=(Date.now()-r.startedAt)/1000,t=fmtTime(sec);
+      var heard=r.peak>0.06,quiet=r.peak>0.06&&r.peak<0.16;
+      var volNote=heard?(quiet?" · 聲音偏小，靠近一點更準":" · 有收到聲音")
+        :(sec>=3?" · ⚠ 聲音太小，請靠近手機說":" · 還沒收到聲音，請靠近手機說");
+      if(mode==="him"){
+        stageOrig.textContent="● 錄音中 "+t+volNote+"，他說完再按一次左邊按鈕停止";
+        $("micHim").querySelector(".s").textContent="● 錄音中 "+t+"，再按一次停止";
+      }else{
+        setRecStatus("● 錄音中 "+t+volNote+"。說完再按一次右邊大按鈕停止，文字會填入下方框框。",true);
+        $("micMe").querySelector(".s").textContent="● 錄音中 "+t+"，再按一次停止";
+      }
+      if(sec>=60)stopRecording();
+    }
+    tick();r.timer=setInterval(tick,500);
+    if(mode==="me"){
+      showCheck(true);setStep(3,hasHeardEnglish?2:0);updateSendBtn();
+      setStage("第 3 步 · 錄音中，請說中文","說完再按一次「說完了，停止」，辨識文字會填入下方核對區",r.base||"聆聽中…",false);
+      setTimeout(function(){$("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});},80);
+    }else if(mode==="him"){
+      showCheck(false);setStep(1,0);
+      setStage("第 1 步 · 錄音中，請對方說英文","他說完再按一次「他說完了，停止」","Listening…",true);
+    }else{
+      showCheck(true);setStep(1,0);
+      setStage("錄音中（自動偵測中／英）","說完再按一次大按鈕停止，文字會填入下方框框","聆聽中…",false);
+      setTimeout(function(){$("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});},80);
+    }
+    /* download/warm the model while the user is speaking, so stopping
+       feels fast; draft model only loads during idle time (see below) */
+    ensureTranscriber().catch(function(){});
+  })
+  .catch(function(err){micDenied(mode,err);});
+}
+function stopRecording(){
+  if(recorder&&recorder.mr&&recorder.mr.state!=="inactive"){
+    try{recorder.mr.stop();}catch(e){finishRecording(recorder);}
+  }
+}
+function cancelRecording(){
+  transcribeToken++;
+  if(recorder){
+    recorder.discard=true;
+    var r=recorder;recorder=null;
+    clearInterval(r.timer);cancelAnimationFrame(r.raf);
+    r.stream.getTracks().forEach(function(t){t.stop();});
+    if(r.mr&&r.mr.state!=="inactive"){r.mr.onstop=null;try{r.mr.stop();}catch(e){}}
+  }
+  if(phase==="transcribing"||phase==="recording"||phase==="starting"){
+    phase="idle";recording=null;setMicUI();
+  }
+}
+function finishRecording(r){
+  clearInterval(r.timer);cancelAnimationFrame(r.raf);
+  r.stream.getTracks().forEach(function(t){t.stop();});
+  if(r.source)try{r.source.disconnect();}catch(e){}
+  if(recorder===r)recorder=null;
+  wave.querySelectorAll("i").forEach(function(b){b.style.animation="";b.style.height="";});
+  if(r.discard){phase="idle";recording=null;setMicUI();return;}
+  var blob=new Blob(r.chunks,{type:(r.mr&&r.mr.mimeType)||"audio/mp4"});
+  var sec=(Date.now()-r.startedAt)/1000;
+  if(sec<0.4||blob.size<800){phase="idle";recording=null;setMicUI();
+    noSpeech(r.mode,r.base,"錄音太短，沒有錄到內容。再按一次大按鈕，說完整一句再停止。");return;}
+  processAudio(blob,r);
+}
+function noSpeech(mode,base,msg){
+  if(mode==="him"){
+    setStep(1,0);setStage("沒有錄到英文","",msg,false);
+  }else{
+    showCheck(true);zhInput.value=base||"";updateSendBtn();
+    setStep(3,hasHeardEnglish?2:0);setRecStatus(msg,false);
+    setStage("沒有錄到內容","",msg,false);
+    $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+}
+function micDenied(mode,err){
+  phase="idle";recording=null;setMicUI();
+  var name=(err&&err.name)||"";
+  if(window.console)console.warn("getUserMedia failed",name,err);
+  if(name!=="NotAllowedError"&&name!=="PermissionDeniedError"&&SR){
+    if(mode!=="him")setRecStatus("錄音啟動不了，改用系統語音辨識，請再說一次…",true);
+    startSR(mode);return;
+  }
+  var msg="麥克風權限被拒絕或這個瀏覽器打不開麥克風：請允許麥克風權限，iPhone 請用 Safari 開啟（App 內建瀏覽器常擋麥克風）。";
+  if(mode==="him"){setStep(1,0);setStage("打不開麥克風","",msg,false);showErr(msg);}
+  else{showCheck(true);setStep(3,hasHeardEnglish?2:0);
+    setStage("改用鍵盤麥克風輸入","","點下方框框，再點鍵盤上的 🎤 說中文，字會直接打進來。",false);
+    keyboardFallback(msg+"也可以先用鍵盤輸入："+KEYBOARD_HINT);
+    $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});}
+}
+/* Adaptive VAD + loudness normalisation on 16kHz mono samples.
+   Returns the speech-only audio plus stats for the status line. */
+function prepSpeech(data){
+  var totalSec=data.length/16000,i;
+  /* DC offset removal */
+  var mean=0;for(i=0;i<data.length;i++)mean+=data[i];
+  mean/=Math.max(1,data.length);
+  var x=new Float32Array(data.length),peak=0;
+  for(i=0;i<data.length;i++){x[i]=data[i]-mean;var a=Math.abs(x[i]);if(a>peak)peak=a;}
+  if(peak<0.012)return{audio:null,peak:peak,speechSec:0,totalSec:totalSec,removedSec:totalSec,quiet:true};
+  /* 10ms frame RMS */
+  var frame=160,nF=Math.ceil(x.length/frame),rms=new Float32Array(nF);
+  for(var f=0;f<nF;f++){
+    var sum=0,n=Math.min(frame,x.length-f*frame);
+    for(i=0;i<n;i++){var v=x[f*frame+i];sum+=v*v;}
+    rms[f]=Math.sqrt(sum/Math.max(1,n));
+  }
+  var sorted=Array.prototype.slice.call(rms).sort(function(p,q){return p-q;});
+  var noise=sorted[Math.floor(sorted.length*0.10)]||0;
+  var loud=sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.98))]||peak;
+  var thr=Math.max(noise*4,loud*0.10,0.002);
+  /* speech segments, merging pauses shorter than 350ms */
+  var segs=[],cur=null;
+  for(f=0;f<nF;f++){
+    if(rms[f]>thr){if(!cur)cur={s:f,e:f};else cur.e=f;}
+    else if(cur&&f-cur.e>35){segs.push(cur);cur=null;}
+  }
+  if(cur)segs.push(cur);
+  /* drop isolated clicks (<80ms) when real speech exists elsewhere */
+  var speechFrames=0;
+  segs.forEach(function(s){speechFrames+=s.e-s.s+1;});
+  if(segs.length>1&&speechFrames>30)
+    segs=segs.filter(function(s){return s.e-s.s+1>=8;});
+  speechFrames=0;
+  segs.forEach(function(s){speechFrames+=s.e-s.s+1;});
+  var speechSec=speechFrames*frame/16000;
+  if(!segs.length||speechSec<0.30)
+    return{audio:null,peak:peak,speechSec:speechSec,totalSec:totalSec,removedSec:totalSec,quiet:peak<0.08};
+  /* build output: 200ms pad around speech, internal silences over 800ms
+     compressed to 300ms so Whisper does not hallucinate in the gaps */
+  var pad=20,parts=[],prevEnd=-1;
+  segs.forEach(function(s,idx){
+    var start=Math.max(0,s.s-pad),end=Math.min(nF-1,s.e+pad);
+    if(idx>0){
+      var gap=start-prevEnd-1;
+      if(gap>50)start=end-(s.e-s.s)-pad; /* keep only 300ms of the gap */
+      if(start<=prevEnd)start=prevEnd+1;
+    }
+    if(end>=start){parts.push([start*frame,Math.min(x.length,(end+1)*frame)]);prevEnd=end;}
+  });
+  var outLen=0;parts.forEach(function(p){outLen+=p[1]-p[0];});
+  var out=new Float32Array(outLen),off=0;
+  parts.forEach(function(p){out.set(x.subarray(p[0],p[1]),off);off+=p[1]-p[0];});
+  /* RMS normalisation measured on speech frames only */
+  var sSum=0,sN=0;
+  segs.forEach(function(s){
+    for(var j=s.s*frame;j<Math.min(x.length,(s.e+1)*frame);j++){sSum+=x[j]*x[j];sN++;}
+  });
+  var speechRms=Math.sqrt(sSum/Math.max(1,sN));
+  var gain=speechRms>0?Math.min(8,Math.max(0.3,0.11/speechRms)):1;
+  for(i=0;i<out.length;i++){
+    var y=out[i]*gain,ay=Math.abs(y);
+    if(ay>0.95)y=(y<0?-1:1)*(0.95+0.05*Math.tanh((ay-0.95)/0.05));
+    out[i]=y;
+  }
+  return{audio:out,peak:peak,speechRms:speechRms,speechSec:speechSec,
+    totalSec:totalSec,removedSec:Math.max(0,totalSec-out.length/16000),
+    quiet:peak<0.08||speechRms<0.015};
+}
+function decodeTo16k(blob){
+  return blob.arrayBuffer().then(function(ab){
+    if(!recCtx)recCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(recCtx.state==="suspended")recCtx.resume();
+    return new Promise(function(resolve,reject){
+      var p=recCtx.decodeAudioData(ab.slice(0),resolve,reject);
+      if(p&&p.then)p.then(resolve,reject);
+    });
+  }).then(function(buffer){
+    var len=Math.max(1,Math.ceil(buffer.duration*16000));
+    var offline=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,len,16000);
+    var src=offline.createBufferSource();src.buffer=buffer;
+    src.connect(offline.destination);src.start(0);
+    return offline.startRendering();
+  }).then(function(rendered){
+    return prepSpeech(rendered.getChannelData(0));
+  });
+}
+var HALLUCINATIONS=["谢谢观看","謝謝觀看","谢谢大家观看","謝謝大家觀看","请订阅","請訂閱","订阅我的频道",
+  "thanksforwatching","thankyouforwatching","pleasesubscribe","字幕by","amara.org","music","applause"];
+function cleanTranscript(text){
+  text=(text||"").replace(/\s+/g," ").trim().replace(/^[，。,.、\s]+/,"");
+  var key=text.toLowerCase().replace(/[\s，。！？、,.!?;；:：「」『』"'\[\]()]/g,"");
+  if(HALLUCINATIONS.indexOf(key)>=0)return"";
+  /* collapse a decoder loop like "thank you thank you thank you ..." */
+  var words=text.split(" ");
+  if(words.length>=8){
+    for(var n=1;n<=4;n++){
+      var unit=words.slice(0,n).join(" ").toLowerCase(),reps=0,ok=true;
+      for(var i=0;i+n<=words.length;i+=n){
+        if(words.slice(i,i+n).join(" ").toLowerCase()===unit)reps++;else{ok=false;break;}
+      }
+      if(ok&&reps>=(n<=2?4:3)){text=words.slice(0,n).join(" ");break;}
+    }
+  }
+  return text;
+}
+var openccConverter=null,openccPromise=null;
+function toTraditional(text){
+  if(!/[一-鿿]/.test(text))return Promise.resolve(text);
+  if(openccConverter)return Promise.resolve(openccConverter(text));
+  if(!openccPromise){
+    openccPromise=new Promise(function(resolve){
+      var sc=document.createElement("script");
+      sc.src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js";
+      sc.onload=function(){
+        try{openccConverter=window.OpenCC.Converter({from:"cn",to:"tw"});}catch(e){}
+        resolve();
+      };
+      sc.onerror=function(){resolve();};
+      document.head.appendChild(sc);
+      setTimeout(resolve,4000);
+    });
+  }
+  return openccPromise.then(function(){
+    return openccConverter?openccConverter(text):text;
+  }).catch(function(){return text;});
+}
+function runWhisper(transcriber,audio,mode,speechSec,isWarmup){
+  var dur=audio.length/16000;
+  var opts={
+    task:"transcribe",
+    return_timestamps:false,
+    temperature:0,do_sample:false,num_beams:1,
+    repetition_penalty:1.12,no_repeat_ngram_size:4,
+    max_new_tokens:isWarmup?2:Math.max(48,Math.min(448,Math.ceil((speechSec||dur)*14)+16))
+  };
+  /* chunking (with timestamp stitching) only past Whisper's 30s window;
+     VAD-compressed conversational turns almost always stay single-pass */
+  if(dur>29){opts.chunk_length_s=30;opts.stride_length_s=5;}
+  if(mode==="me")opts.language="chinese";
+  else if(mode==="him")opts.language="english";
+  var t0=Date.now();
+  var run=function(){return transcriber(audio,opts);};
+  var p=warmupPromise&&!isWarmup?warmupPromise.then(run):run();
+  return p.then(function(out){
+    return{text:cleanTranscript(out&&out.text),ms:Date.now()-t0};
+  });
+}
+function deliverTranscript(mode,base,text){
+  if(mode==="him"){handleEnglish(text);return;}
+  if(mode==="auto"&&!isChinese(text)){handleEnglish(text);return;}
+  var full=joinText(base||"",text,"me");
+  zhInput.value=full;showCheck(true);updateSendBtn();setStep(4,3);
+  setRecStatus("✓ 中文已填入下方框框。點框框可改字，沒問題按最下方「確認，唸出英文」。",false);
+  setStage("第 3 步 · 核對你的中文","確認沒問題就按核對區下方「確認，唸出英文」",full,false);
+  $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function fallbackAfterModelFail(mode,base){
+  if(SR){
+    if(mode!=="him"){zhInput.value=base||"";showCheck(true);updateSendBtn();
+      setRecStatus("語音模型載入失敗，改用系統語音辨識，請再說一次中文…",true);}
+    setStage("改用系統語音辨識","模型載入失敗，請再說一次","聆聽中…",false);
+    startSR(mode);
+  }else if(mode==="him"){
+    setStep(1,0);
+    setStage("語音模型載入失敗","","請檢查網路後再試，或開右上角「工具」打字翻譯。",false);
+    showErr("語音模型下載失敗，這個瀏覽器也沒有系統語音辨識。請檢查網路（模型約 43–150MB，建議 Wi-Fi）後再試。");
+  }else{
+    showCheck(true);zhInput.value=base||"";updateSendBtn();setStep(3,hasHeardEnglish?2:0);
+    setStage("改用鍵盤麥克風輸入","","點下方框框，再點鍵盤上的 🎤 說中文，字會直接打進來。",false);
+    keyboardFallback("語音模型載入失敗，改用鍵盤輸入："+KEYBOARD_HINT);
+    $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});
+  }
+}
+function processAudio(blob,r){
+  var token=++transcribeToken,mode=r.mode,base=r.base,started=Date.now(),label="";
+  phase="transcribing";recording=mode;setMicUI();setPerf("");
+  function status(msg){
+    label=msg;
+    if(mode==="him"){
+      if($("stage").getAttribute("data-draft")==="1"){
+        /* keep the draft English visible while base correction runs */
+        stageWho.textContent="草稿（tiny）· "+msg.replace(/^⏳ /,"");
+      }else{
+        stageWho.textContent="第 1 步 · 辨識他說的英文";stageOrig.textContent=msg;
+      }
+    }
+    else{setRecStatus(msg,true);
+      stageWho.textContent="第 3 步 · 辨識中";stageOrig.textContent="辨識完成文字會填入下方核對區";}
+  }
+  status(modelState==="ready"?"⏳ 辨識中（本機 Whisper 運算）…":"⏳ 辨識準備中，語音模型下載完成就開始辨識…");
+  stageBig.textContent="辨識中…";stageBig.classList.remove("lat");
+  var iv=setInterval(function(){
+    if(token!==transcribeToken){clearInterval(iv);return;}
+    var sec=(Date.now()-started)/1000;
+    if(sec>=0.6)status(label.replace(/（已等 [\d.]+ 秒）$/,"")+"（已等 "+sec.toFixed(1)+" 秒）");
+  },200);
+  function done(){clearInterval(iv);phase="idle";recording=null;setMicUI();}
+  var dec=null,inferMs=0,draftMs=0,usedDraft=false;
+  decodeTo16k(blob).then(function(d){
+    dec=d;
+    if(token!==transcribeToken)return null;
+    if(!dec.audio){done();noSpeech(mode,base,"幾乎沒有收到聲音（音量太小）。再按一次大按鈕，靠近手機說完整一句，看到音量條在動再停止。");return null;}
+    return ensureTranscriber();
+  }).then(function(transcriber){
+    if(!transcriber||token!==transcribeToken)return null;
+    var tg=$("draftToggle");
+    var useDraft=mode==="him"&&effectiveModel==="base"&&backendKind!=="webgpu"&&
+      draftReady&&draftTranscriber&&(!tg||tg.checked)&&dec.speechSec>=3.5;
+    var chain=Promise.resolve(null);
+    if(useDraft){
+      usedDraft=true;
+      status("⏳ 草稿辨識中（tiny 先出字，base 校正中…）");
+      chain=runWhisper(draftTranscriber,dec.audio,mode,dec.speechSec,false)
+        .then(function(dres){
+          draftMs=dres.ms;inferMs+=dres.ms;
+          if(token!==transcribeToken||!dres.text)return;
+          /* draft is preview only: no translation/history until base
+             correction replaces it */
+          setStageMode("him");
+          $("stage").setAttribute("data-draft","1");
+          stageWho.textContent="草稿（tiny）· base 校正中，最終以校正版為準";
+          stageOrig.textContent=dres.text;
+          stageBig.textContent="⏳ base 校正中…";
+          stageBig.classList.remove("lat");
+          setPerf("草稿用時 "+(draftMs/1000).toFixed(1)+" 秒 · base 校正中…");
+        }).catch(function(err){
+          if(window.console)console.warn("draft inference failed",err);
+        });
+    }
+    return chain.then(function(){
+      if(token!==transcribeToken)return null;
+      status(usedDraft?"⏳ base 校正中（準確版辨識）…"
+        :"⏳ 辨識中（"+MODEL_INFO[effectiveModel].label+" · "+backendLabel+"，聲音不上傳）…");
+      if(!usedDraft)stageBig.textContent="辨識中…";
+      return runWhisper(transcriber,dec.audio,mode,dec.speechSec,false)
+        .then(function(res){inferMs+=res.ms;return res.text;})
+        .catch(function(err){
+          if(window.console)console.warn("inference failed",effectiveModel,backendKind,err);
+          if(backendKind==="webgpu"&&!forceWasm){
+            /* WebGPU session died mid-inference: reload the same model on
+               WASM and retry once rather than dropping accuracy */
+            status("WebGPU 辨識失敗，改用 WASM 版重新辨識…");
+            forceWasm=true;transcriberPromise=null;modelState="idle";
+            return ensureTranscriber().then(function(t2){
+              return runWhisper(t2,dec.audio,mode,dec.speechSec,false)
+                .then(function(res){inferMs+=res.ms;return res.text;});
+            });
+          }
+          if(effectiveModel!=="base")throw err;
+          status("精準版辨識失敗，改用快速版再辨識一次…");
+          transcriberPromise=null;modelState="idle";modelChoice="tiny";$("modelSel").value="tiny";
+          return ensureTranscriber().then(function(t2){
+            return runWhisper(t2,dec.audio,mode,dec.speechSec,false)
+              .then(function(res){inferMs+=res.ms;return res.text;});
+          });
+        });
+    });
+  }).then(function(text){
+    if(text==null||token!==transcribeToken)return;
+    return toTraditional(text).then(function(tw){
+      if(token!==transcribeToken)return;
+      done();
+      $("stage").removeAttribute("data-draft");
+      if(!tw){setPerf("");noSpeech(mode,base,"這段錄音辨識不出文字。再按一次大按鈕，靠近手機、說慢一點試試，或點下方框框用鍵盤 🎤 說。");return;}
+      var totalWait=(Date.now()-started)/1000;
+      var perf="✓ "+(usedDraft?"base 校正完成":"辨識完成")+" · 辨識 "+(inferMs/1000).toFixed(1)+" 秒"+
+        (totalWait>inferMs/1000+1.5?"（含模型準備共等 "+totalWait.toFixed(1)+" 秒）":"")+
+        " · "+MODEL_INFO[effectiveModel].label+" · "+backendLabel+
+        " · 語音 "+dec.speechSec.toFixed(1)+" 秒"+
+        (dec.removedSec>=0.5?" · 已去除靜音 "+dec.removedSec.toFixed(1)+" 秒":"")+
+        (dec.quiet?" · 聲音偏小已自動放大，靠近一點更準":"");
+      deliverTranscript(mode,base,tw);
+      setPerf(perf);
+      /* idle window while the user reads: fetch the draft model for the
+         next utterance so it never delays a final result */
+      setTimeout(kickDraftBackground,600);
+    });
+  }).catch(function(err){
+    if(token!==transcribeToken)return;
+    if(window.console)console.warn("transcription failed",err);
+    done();$("stage").removeAttribute("data-draft");setPerf("");
+    fallbackAfterModelFail(mode,base);
+  });
+}
+
+/* ---------- speech recognition (fallback only) ----------
+   Used only if recording/Whisper is unavailable or fails.
+   Robust session handling. On iOS Safari / in-app webviews a recognition
+   session often ends early (pause, no-speech, aborted), delivers only
+   interim text, rejects a language tag, or is missing entirely. So:
+   - recognized text is typed into the check box live (interim included)
+   - a session that ends with nothing captured auto-restarts a few times
+   - language tags fall back zh-TW -> cmn-Hant-TW -> zh-Hant -> zh
+   - new dictation appends to text already in the box instead of erasing it
+   - if recognition is unavailable / blocked, the box is focused so the
+     phone keyboard's own microphone dictation types straight into it     */
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var recog=null,recording=null,session=null; /* recording: 'me' | 'him' | 'auto' */
+var isIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||
+  (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+var LANGS={me:["zh-TW","cmn-Hant-TW","zh-Hant","zh"],
+           auto:["zh-TW","cmn-Hant-TW","zh-Hant","zh"],
+           him:["en-US","en"]};
+/* Rebuild the transcript from ALL results on every event. Accumulating only
+   e.resultIndex finals drops/duplicates text on iOS Safari, where interim
+   results may be the only thing delivered before onend. */
+function buildTranscript(results){
+  var finalText="",interim="";
+  for(var i=0;i<results.length;i++){
+    var r=results[i],txt=(r[0]&&r[0].transcript)||"";
+    if(r.isFinal)finalText+=txt;else interim+=txt;
+  }
+  return{finalText:finalText.trim(),interim:interim.trim(),shown:(finalText+interim).trim()};
+}
+function joinText(a,b,mode){
+  if(!a)return b||"";if(!b)return a;
+  if(mode==="him")return a+" "+b;
+  return /[，。！？、,.!?；;：:…]$/.test(a)?a+b:a+"，"+b;
+}
+function sessionText(s,includeShown){
+  var t=s.base;
+  s.parts.forEach(function(p){t=joinText(t,p,s.mode);});
+  var cur=includeShown?(s.curShown||s.curFinal):s.curFinal;
+  return joinText(t,cur,s.mode);
+}
+function keyboardFallback(msg){
+  showCheck(true);setRecStatus(msg,false);
+  setTimeout(function(){zhInput.focus();},80);
+}
+var KEYBOARD_HINT="請點下方框框，手機點鍵盤上的 🎤 麥克風說中文，字會直接打進框框；說完再點一次麥克風停止，核對後按最下方「確認，唸出英文」。也可以直接打字。";
+updateSendBtn();
+if(canRecord){$("supTxt").textContent="本機錄音轉文字";}
+else if(SR){$("supTxt").textContent="系統語音辨識";}
+else{$("supTxt").textContent="用鍵盤麥克風輸入";$("supDot").classList.add("bad");}
+
+function setMicUI(){
+  var me=$("micMe"),him=$("micHim");
+  var meRec=(recording==="me"||recording==="auto"),himRec=(recording==="him");
+  var busy=(typeof phase!=="undefined"&&phase==="transcribing");
+  var starting=(typeof phase!=="undefined"&&phase==="starting");
+  me.classList.toggle("rec",meRec&&!busy);
+  him.classList.toggle("rec",himRec&&!busy);
+  me.disabled=busy||starting||himRec;him.disabled=busy||starting||meRec;
+  me.querySelector(".ic").textContent=busy?"⏳":(meRec?"⏹️":"🎙️");
+  him.querySelector(".ic").textContent=busy?"⏳":(himRec?"⏹️":"👂");
+  me.querySelector(".t").textContent=busy?"辨識中…":(meRec?"說完了，停止":($("autoDetect").checked?"開始說話":"我說中文"));
+  him.querySelector(".t").textContent=busy?"辨識中…":(himRec?"他說完了，停止":"聽他說英文");
+  me.querySelector(".s").textContent=busy?"文字馬上進下方框框":(meRec?"● 錄音中…說完再按一次":($("autoDetect").checked?"說中文或英文，自動判斷":"錄音 → 文字進框核對"));
+  him.querySelector(".s").textContent=busy?"辨識完顯示中文翻譯":(himRec?"● 錄音中…他說完再按一次":"錄音 → 中文翻譯顯示");
+  wave.classList.toggle("on",!!recording&&!busy);
+  wave.classList.toggle("him",himRec);
+  $("checkPanel").classList.toggle("recording",recording==="me"||recording==="auto");
+  updateSendBtn();
+}
+function stopCurrent(){if(recog){try{recog.stop();}catch(e){}}}
+function stopListening(){
+  if(typeof recorder!=="undefined"&&recorder){stopRecording();return;}
+  if(!session)return;
+  session.intent=false;clearTimeout(session.restartTimer);
+  if(recog)stopCurrent();else finalizeSession(session);
+}
+/* Confirm button pressed while still recording: keep the box text, stop
+   listening quietly so onend does not overwrite the translation stage. */
+function stopSessionForSend(){
+  if(typeof cancelRecording==="function")cancelRecording();
+  if(!session)return;
+  session.suppress=true;session.intent=false;
+  clearTimeout(session.restartTimer);clearTimeout(session.timer);
+  stopCurrent();session=null;recording=null;setMicUI();
+}
+function finalizeSession(s){
+  if(session!==s)return;
+  clearTimeout(s.timer);clearTimeout(s.restartTimer);
+  session=null;recording=null;setMicUI();
+  var text=sessionText(s,true).trim();
+  var newText=text.length>s.base.length;
+  if(s.mode==="me"){
+    showCheck(true);
+    if(text)zhInput.value=text;
+    updateSendBtn();
+    if(newText){
+      setStep(4,3);
+      setRecStatus("✓ 中文已打進下方框框。點框框可改字，沒問題按最下方「確認，唸出英文」。",false);
+      setStage("第 3 步 · 核對你的中文","確認沒問題就按核對區下方「確認，唸出英文」",text,false);
+      $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});
+    }else if(s.fallback){
+      setStep(3,hasHeardEnglish?2:0);
+      setStage("改用鍵盤麥克風輸入","","點下方框框，再點鍵盤上的 🎤 說中文，字會直接打進來。",false);
+      keyboardFallback(s.fallbackMsg||KEYBOARD_HINT);
+    }else{
+      setStep(3,hasHeardEnglish?2:0);
+      setRecStatus(s.base?"沒有聽到新的內容，原來的中文還在框框裡，可直接改字或按確認。也可以再按右邊「我說中文」補一句。"
+                         :"沒有聽到內容。再按右邊「我說中文」靠近手機說一次，或點下方框框用鍵盤 🎤 說。",false);
+      setStage("沒有錄到內容","","再按一次「我說中文」試試，或點下方框框用鍵盤麥克風說。",false);
+      $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});
+    }
+  }else if(s.mode==="him"){
+    if(text)handleEnglish(text);
+    else{setStep(1,0);
+      setStage("沒有聽到英文","","再按一次「聽他說英文」，請對方靠近手機說。",false);
+      if(s.fallback)showErr(s.fallbackMsg||"麥克風無法使用，請檢查瀏覽器麥克風權限；iPhone 請用 Safari 開啟。");}
+  }else{ /* auto */
+    if(!text){setStep(1,0);showCheck(false);
+      setStage("沒有聽到內容","","再試一次，或點下方框框用鍵盤麥克風說中文。",false);
+      if(s.fallback)keyboardFallback(s.fallbackMsg||KEYBOARD_HINT);}
+    else if(isChinese(text)){
+      zhInput.value=text;showCheck(true);updateSendBtn();setStep(4,3);
+      setRecStatus("✓ 中文已打進下方框框。點框框可改字，沒問題按最下方「確認，唸出英文」。",false);
+      setStage("第 3 步 · 核對你的中文","確認後按核對區下方「確認，唸出英文」",text,false);
+      $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});
+    }
+    else handleEnglish(text);
+  }
+}
+function startInstance(s){
+  var r;
+  try{r=new SR();}catch(e){s.fallback=true;finalizeSession(s);return;}
+  s.recog=r;recog=r;s.sessionStart=Date.now();s.gotResult=false;s.speechStarted=false;
+  r.lang=LANGS[s.mode][Math.min(s.langIdx,LANGS[s.mode].length-1)];
+  r.interimResults=true;
+  /* iOS Safari: continuous=true often yields no results or ends instantly;
+     single-utterance mode plus our auto-restart-on-empty is more reliable.
+     Desktop/Android keep continuous with a manual stop. */
+  r.continuous=!isIOS;r.maxAlternatives=1;
+  r.onstart=function(){
+    if(session!==s)return;
+    if(s.mode!=="him"&&!sessionText(s,true))
+      setRecStatus("● 麥克風已開啟，請說中文…辨識到的字會即時打進下方框框",true);
+  };
+  r.onaudiostart=function(){if(session===s)s.audioStarted=true;};
+  r.onspeechstart=function(){
+    if(session!==s)return;s.speechStarted=true;
+    if(s.mode!=="him")setRecStatus("● 聽到聲音了，辨識中…字會即時打進下方框框",true);
+  };
+  r.onresult=function(e){
+    if(session!==s)return;
+    var t=buildTranscript(e.results);
+    s.gotResult=true;s.curFinal=t.finalText;s.curShown=t.shown;
+    var shown=sessionText(s,true);
+    if(s.mode==="me"||s.mode==="auto"){
+      /* type the recognized Chinese into the check box live, interim included */
+      if(shown)zhInput.value=shown;
+      stageOrig.textContent=shown||"中文會即時打進下方核對區";
+      stageBig.textContent=shown||"聆聽中…";
+      if(t.shown)setRecStatus("● 已打進下方框框…繼續說，或說完停一下／再按一次右邊大按鈕停止",true);
+      updateSendBtn();
+    }else{
+      setStageMode("him");
+      stageOrig.textContent=shown||"Listening…";
+      stageBig.textContent="聆聽中…說完自動翻譯";
+      stageBig.classList.remove("lat");
+    }
+  };
+  r.onnomatch=function(){
+    if(session===s&&s.mode!=="him")
+      setRecStatus("● 剛才那句沒辨識出來，請再說一次…",true);
+  };
+  r.onerror=function(e){
+    if(session!==s)return;
+    s.error=e.error||"";
+    if(s.error==="language-not-supported"&&s.langIdx<LANGS[s.mode].length-1){
+      s.langIdx++;s.langRetry=true; /* retry with the next language tag */
+    }else if(s.error==="not-allowed"||s.error==="service-not-allowed"||s.error==="audio-capture"){
+      s.fallback=true;
+      s.fallbackMsg=(s.mode==="him")
+        ?"麥克風權限被拒絕：請在瀏覽器設定允許麥克風；iPhone 請用 Safari 開啟。"
+        :"麥克風權限被拒絕，改用鍵盤輸入："+KEYBOARD_HINT;
+    }else if(s.error==="language-not-supported"){
+      s.fallback=true;
+      s.fallbackMsg="這個瀏覽器不支援中文語音辨識，改用鍵盤輸入："+KEYBOARD_HINT;
+    }
+    /* no-speech / aborted / network: onend decides whether to auto-restart */
+  };
+  r.onend=function(){
+    if(recog===r)recog=null;
+    if(s.suppress||session!==s)return;
+    var dur=Date.now()-s.sessionStart,total=Date.now()-s.startedAt;
+    var captured=!!(s.parts.length||s.curFinal||s.curShown);
+    if(!s.gotResult&&!s.speechStarted&&dur<1600)s.quickEmpty++;
+    /* commit this instance's final text; keep interim only if we are done,
+       so an auto-restart never duplicates words still being recognized */
+    var willRestart=false;
+    if(s.intent&&!s.fallback){
+      if(s.langRetry)willRestart=true;
+      else if(!captured&&s.restarts<5&&s.quickEmpty<3&&total<30000)willRestart=true;
+    }
+    if(s.curFinal){
+      if(s.parts[s.parts.length-1]!==s.curFinal)s.parts.push(s.curFinal);
+    }else if(!willRestart&&s.curShown){
+      s.parts.push(s.curShown);
+    }
+    s.curFinal="";s.curShown="";s.langRetry=false;
+    if(willRestart){
+      s.restarts++;
+      if(s.mode!=="him")
+        setRecStatus("● 還沒聽清楚，繼續聆聽中…請說中文，字會即時打進下方框框",true);
+      s.restartTimer=setTimeout(function(){
+        if(session===s&&s.intent)startInstance(s);
+      },250);
+      return;
+    }
+    if(!captured&&s.quickEmpty>=3&&!s.fallback){
+      /* sessions keep dying instantly with no audio: recognition service is
+         not really available here (common in in-app webviews) */
+      s.fallback=true;
+      s.fallbackMsg="語音辨識在這個瀏覽器裡啟動不了，改用鍵盤輸入："+KEYBOARD_HINT;
+    }
+    finalizeSession(s);
+  };
+  try{r.start();}
+  catch(e){
+    if(recog===r)recog=null;
+    if(s.restarts<3&&s.intent){s.restarts++;s.restartTimer=setTimeout(function(){
+      if(session===s&&s.intent)startInstance(s);},350);}
+    else{s.fallback=true;s.fallbackMsg="無法啟動語音辨識，改用鍵盤輸入："+KEYBOARD_HINT;finalizeSession(s);}
+  }
+}
+function startSR(mode){
+  if(session){stopListening();return;}
+  clearErr();closeDrawer();
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+  if(!SR){
+    if(mode==="him"){
+      showCheck(false);setStep(1,0);
+      setStage("這個瀏覽器不能聽英文","","請改用 Chrome（Android）或 Safari（iPhone）開啟；或開右上角「工具」打字翻譯。",false);
+      showErr("這個瀏覽器不支援語音辨識（常見於 App 內建瀏覽器）。請改用 Chrome／Safari 開啟，或開右上角「工具」用打字翻譯。");
+    }else{
+      showCheck(true);setStep(3,hasHeardEnglish?2:0);
+      setStage("改用鍵盤麥克風輸入","","點下方框框，再點鍵盤上的 🎤 說中文，字會直接打進來，核對後按確認唸出英文。",false);
+      keyboardFallback("這個瀏覽器不能直接語音辨識，改用鍵盤輸入："+KEYBOARD_HINT);
+      $("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});
+    }
+    return;
+  }
+  zhInput.blur();
+  var s={mode:mode,intent:true,suppress:false,fallback:false,fallbackMsg:"",
+    base:(mode==="me")?zhInput.value.trim():"",parts:[],curFinal:"",curShown:"",
+    restarts:0,quickEmpty:0,langIdx:0,error:"",startedAt:Date.now(),sessionStart:0,
+    gotResult:false,speechStarted:false,audioStarted:false,langRetry:false,
+    timer:null,restartTimer:null,recog:null};
+  session=s;recording=mode;setMicUI();
+  s.timer=setTimeout(function(){
+    if(session===s&&s.intent){s.intent=false;clearTimeout(s.restartTimer);
+      if(recog)stopCurrent();else finalizeSession(s);}
+  },45000);
+  if(mode==="me"){
+    showCheck(true);setStep(3,hasHeardEnglish?2:0);updateSendBtn();
+    setRecStatus(s.base?"● 系統辨識中，請繼續說中文…新句子會接在框框文字後面"
+                        :"● 系統辨識中，請說中文…辨識到的字會打進下方框框",true);
+    setStage("第 3 步 · 系統辨識中，請說中文","中文會打進下方「這是你要回覆的中文」",s.base||"聆聽中…",false);
+    setTimeout(function(){$("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});},80);
+  }else if(mode==="him"){
+    showCheck(false);setStep(1,0);
+    setStage("第 1 步 · 聆聽中，請對方說英文","對方說完按「他說完了，停止」","Listening…",true);
+  }else{
+    zhInput.value="";showCheck(true);setStep(1,0);updateSendBtn();
+    setRecStatus("● 錄製中…辨識到的字會即時打進下方框框",true);
+    setStage("聆聽中（自動偵測中／英）","說完再按一次大按鈕停止","聆聽中…",false);
+    setTimeout(function(){$("checkPanel").scrollIntoView({behavior:"smooth",block:"center"});},80);
+  }
+  startInstance(s);
+}
+$("micMe").onclick=function(){startRecog($("autoDetect").checked?"auto":"me");};
+$("micHim").onclick=function(){startRecog("him");};
+/* Tapping the box while recording means "stop and let me edit": the
+   recording is transcribed into the box, then it can be edited. */
+function editWhileRecording(){
+  if(recorder&&recorder.mode!=="him")stopRecording();
+  else if(session&&session.intent&&session.mode!=="him")stopListening();
+}
+zhInput.addEventListener("focus",editWhileRecording);
+zhInput.addEventListener("click",editWhileRecording);
+$("autoDetect").addEventListener("change",function(){
+  $("micHim").style.display=this.checked?"none":"";
+  $("mics").classList.toggle("single",this.checked);
+  $("micMe").querySelector(".s").textContent=this.checked?"說中文或英文，自動判斷方向":"錄音 → 文字進框核對";
+  setMicUI();
+});
+</script>
+</body>
+</html>
